@@ -14,10 +14,16 @@ export const NOMES_ACOES: Record<string, string> = {
   profissional_suspensa: "Profissional suspensa",
   profissional_reativada: "Profissional reativada",
   anotacao_criada: "Anotação criada",
+  cobranca_gerada: "Cobrança Pix gerada",
+  pagamento_confirmado: "Pagamento confirmado",
+  status_automatico: "Status mudou (automático)",
+  automacoes_rodadas: "Automações diárias rodaram",
 };
 
 export function corAcao(acao: string): string {
   if (acao === "login_bloqueado" || acao === "profissional_suspensa") return "bg-red-500";
+  if (acao === "pagamento_confirmado") return "bg-emerald-500";
+  if (acao === "status_automatico" || acao === "automacoes_rodadas" || acao === "cobranca_gerada") return "bg-sky-500";
   if (acao.startsWith("profissional_") || acao === "anotacao_criada") return "bg-dourado";
   if (acao === "login_falhou") return "bg-amber-500";
   if (acao === "saiu") return "bg-slate-400";

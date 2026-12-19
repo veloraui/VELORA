@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
-import { api, dia, ErroApi, NOMES_STATUS, type Status } from "../api";
+import { api, dataRecife, dia, ErroApi, NOMES_STATUS, type Status } from "../api";
 import { ir } from "../rota";
 import { SeloStatus } from "../ui";
 
@@ -12,6 +12,7 @@ type Item = {
   status: Status;
   fim_do_teste: string;
   proximo_vencimento: string;
+  ultimo_pagamento: string | null;
 };
 type Resposta = { itens: Item[]; total: number; pagina: number; porPagina: number; porStatus: Record<Status, number> };
 
@@ -131,8 +132,8 @@ export function ListaProfissionais({ aoExpirar }: { aoExpirar: () => void }) {
                   <td className="px-3 py-2.5 whitespace-nowrap rounded-r-xl lg:rounded-none">
                     {p.status === "em_teste" ? `Teste até ${dia(p.fim_do_teste)}` : `Vence ${dia(p.proximo_vencimento)}`}
                   </td>
-                  <td className="px-3 py-2.5 text-marinho/45 rounded-r-xl hidden lg:table-cell" title="Os pagamentos chegam com a cobrança Pix (Fase 3)">
-                    —
+                  <td className="px-3 py-2.5 rounded-r-xl hidden lg:table-cell whitespace-nowrap">
+                    {p.ultimo_pagamento ? dataRecife(p.ultimo_pagamento).slice(0, 10) : <span className="text-marinho/40">—</span>}
                   </td>
                 </tr>
               ))}

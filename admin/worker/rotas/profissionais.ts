@@ -112,7 +112,8 @@ rotas.get("/", async (c) => {
 
   const [itens, total, contagens] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT id, nome, email, slug, status, fim_do_teste, proximo_vencimento, criada_em
+      `SELECT id, nome, email, slug, status, fim_do_teste, proximo_vencimento, criada_em,
+         (SELECT MAX(paga_em) FROM cobrancas WHERE profissional_id = profissionais.id AND status = 'paga') AS ultimo_pagamento
        FROM profissionais ${onde} ORDER BY nome COLLATE NOCASE LIMIT ? OFFSET ?`,
     )
       .bind(...params, porPagina, (pagina - 1) * porPagina)
@@ -217,15 +218,21 @@ rotas.get("/:id", async (c) => {
   const id = c.req.param("id");
   const p = await buscarPorId(c, id);
   if (!p) return erro(c, 404, "Profissional não encontrada.");
-  const [historico, anotacoes] = await Promise.all([
+  const [historico, anotacoes, cobrancas] = await Promise.all([
     c.env.DB.prepare(`SELECT id, de, para, quando, origem, motivo FROM historico_status WHERE profissional_id = ? ORDER BY id DESC`)
       .bind(id)
       .all(),
     c.env.DB.prepare(`SELECT id, texto, autor, quando FROM anotacoes WHERE profissional_id = ? ORDER BY id DESC`)
       .bind(id)
       .all(),
+    c.env.DB.prepare(
+      `SELECT id, tipo, competencia, valor_centavos, vencimento, valida_ate, status, gateway, pix_copia_cola, pix_link, paga_em, motivo, criada_em
+       FROM cobrancas WHERE profissional_id = ? ORDER BY criada_em DESC`,
+    )
+      .bind(id)
+      .all(),
   ]);
-  return c.json({ profissional: p, historico: historico.results, anotacoes: anotacoes.results });
+  return c.json({ profissional: p, historico: historico.results, anotacoes: anotacoes.results, cobrancas: cobrancas.results });
 });
 
 rotas.post("/:id/editar", async (c) => {

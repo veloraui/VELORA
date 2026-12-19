@@ -25,7 +25,15 @@
     "AMBIENTE": "producao",
     // Preencher antes de publicar: domínio da equipe no Zero Trust e o AUD da aplicação do Access.
     "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "",
+    // Em produção: Pix pelo Mercado Pago e e-mails pelo Resend. No computador, o .dev.vars troca para "simulado".
+    "PAGAMENTOS": "mercadopago",
+    "EMAILS": "resend",
+    // Endereço público do painel, usado no aviso de pagamento (webhook) do Mercado Pago.
+    "URL_PUBLICA": "https://admin.veloraui.com.br",
+    "EMAIL_REMETENTE": "Vélora <nao-responda@veloraui.com.br>"
   },
+  // Automações diárias às 08:00 de Recife (11:00 UTC).
+  "triggers": { "crons": ["0 11 * * *"] },
   "observability": { "enabled": true }
 }
