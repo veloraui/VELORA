@@ -9,10 +9,16 @@ export const NOMES_ACOES: Record<string, string> = {
   login_bloqueado: "Login bloqueado por 15 min",
   login_com_codigo_recuperacao: "Entrou com código de recuperação",
   saiu: "Saiu",
+  profissional_cadastrada: "Profissional cadastrada",
+  profissional_editada: "Dados da profissional editados",
+  profissional_suspensa: "Profissional suspensa",
+  profissional_reativada: "Profissional reativada",
+  anotacao_criada: "Anotação criada",
 };
 
 export function corAcao(acao: string): string {
-  if (acao === "login_bloqueado") return "bg-red-500";
+  if (acao === "login_bloqueado" || acao === "profissional_suspensa") return "bg-red-500";
+  if (acao.startsWith("profissional_") || acao === "anotacao_criada") return "bg-dourado";
   if (acao === "login_falhou") return "bg-amber-500";
   if (acao === "saiu") return "bg-slate-400";
   return "bg-emerald-500";
@@ -99,7 +105,14 @@ export function Auditoria({ aoExpirar }: { aoExpirar: () => void }) {
                     </span>
                   </td>
                   <td className="px-3 py-2.5">{i.email}</td>
-                  <td className="px-3 py-2.5 text-marinho/70">{i.motivo}</td>
+                  <td className="px-3 py-2.5 text-marinho/70">
+                    {i.motivo}
+                    {i.profissional_id && (
+                      <a href={`#/profissionais/${i.profissional_id}`} className="block text-xs text-dourado-escuro hover:underline">
+                        Ver profissional
+                      </a>
+                    )}
+                  </td>
                   <td className="px-3 py-2.5 font-mono text-xs">{i.ip}</td>
                   <td className="px-3 py-2.5 text-xs text-marinho/60 whitespace-nowrap rounded-r-xl" title={i.aparelho ?? ""}>
                     {aparelhoCurto(i.aparelho)}

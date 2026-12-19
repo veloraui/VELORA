@@ -1,6 +1,6 @@
 # Plano do painel admin Vélora
 
-Atualizado em 19/12/2026. Fase atual: **Fase 1 (Base) em desenvolvimento**, código em [`admin/`](../admin/README.md).
+Atualizado em 19/12/2026. Fase atual: **Fase 1 (Base) pronta, Fase 2 (Profissionais) em desenvolvimento**, código em [`admin/`](../admin/README.md).
 
 ## Resumo
 

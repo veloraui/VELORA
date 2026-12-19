@@ -16,6 +16,7 @@ import {
   problemaNaSenha,
   sha256Hex,
 } from "./lib/cripto";
+import profissionais from "./rotas/profissionais";
 import { criarSessao, encerrarSessao, limparSessoesVencidas, sessaoValida } from "./lib/sessao";
 
 // Após 5 tentativas erradas seguidas, o login fica bloqueado por 15 minutos.
@@ -297,6 +298,8 @@ app.get("/auditoria", async (c) => {
   ]);
   return c.json({ itens: itens.results, total: total?.n ?? 0, pagina, porPagina });
 });
+
+app.route("/profissionais", profissionais);
 
 app.notFound((c) => erro(c, 404, "Rota não encontrada."));
 app.onError((e, c) => {

@@ -1,6 +1,9 @@
 # Painel admin Vélora
 
-Fase 1 (Base) do [plano do painel admin](../docs/painel-admin.md): login único com senha e 2FA, sessão protegida, auditoria e Cloudflare Access em produção.
+Painel dos sócios, seguindo o [plano do painel admin](../docs/painel-admin.md).
+
+- **Fase 1 (Base):** login único com senha e 2FA, sessão protegida, auditoria e Cloudflare Access em produção.
+- **Fase 2 (Profissionais):** cadastro, lista com busca e filtros, ficha, anotações internas, suspender/reativar e linha do tempo de status.
 
 - **Telas:** React + TypeScript + Tailwind (Vite), em `src/`
 - **API:** Hono no Cloudflare Workers, em `worker/`
@@ -44,6 +47,7 @@ Uma faixa amarela no topo avisa que é o modo de teste local, em que o Cloudflar
 4. **Sair e entrar de novo** com e-mail, senha e código do app.
 5. **Errar 5 vezes seguidas:** o login fica bloqueado por 15 minutos.
 6. **Auditoria:** a aba mostra cada entrada, saída, erro e bloqueio, com data no horário de Recife, IP e aparelho.
+7. **Profissionais:** cadastre uma profissional (use um CPF válido, por exemplo `529.982.247-25`). Confira as datas do teste, busque por nome ou CPF, escreva uma anotação, suspenda e reative. Cada ação aparece na linha do tempo e na auditoria.
 
 ### Recomeçar do zero
 
@@ -74,7 +78,7 @@ npm run dev
 
 | Comando | O que faz |
 | --- | --- |
-| `npm test` | Roda os testes de senha, 2FA, cifra e códigos de recuperação |
+| `npm test` | Roda os testes de senha, 2FA, cifra, códigos de recuperação, CPF, endereço e datas |
 | `npm run typecheck` | Confere os tipos do TypeScript |
 | `npm run build` | Gera as telas em `dist/` |
 
@@ -103,7 +107,21 @@ Ainda não foi feito. Os passos, quando chegar a hora:
 5. No Zero Trust, criar a aplicação do Access para `admin.veloraui.com.br`, liberando só o e-mail da empresa. Preencher `ACCESS_TEAM_DOMAIN` (ex.: `velora.cloudflareaccess.com`) e `ACCESS_AUD` no `wrangler.jsonc`
 6. `npm run deploy` e apontar o domínio `admin.veloraui.com.br` para o Worker
 
+## Regras da Fase 2
+
+| Regra | Como funciona |
+| --- | --- |
+| Teste grátis | 10 dias a partir do cadastro, no dia de Recife. O vencimento fica no dia em que o teste acaba (dia âncora) |
+| Um teste por CPF | O CPF precisa ter os dígitos verificadores certos. Quem já usou o teste só pode ser cadastrada sem teste, com a primeira mensalidade vencendo no dia |
+| Hash do CPF | Guardado com HMAC e a `CHAVE_CRIPTO`, para não ser revertido. Trocar essa chave faz o sistema esquecer quem já usou o teste |
+| Endereço | `<endereço>.veloraui.com.br`, de 3 a 40 letras minúsculas, números e hífen, único, sem os nomes reservados (admin, app, www…) |
+| Suspender / reativar | Manual e com motivo. Reativar volta ao status de antes da suspensão |
+| CPF | Não pode ser editado depois do cadastro |
+
 ## Fica para as próximas fases
 
 - Avisar os sócios por e-mail quando o login for bloqueado (depende do envio de e-mails, na Fase 3).
 - Trocar a senha, refazer o 2FA e gerar novos códigos de recuperação (tela de Configurações, Fase 4).
+- Mudança automática de status (fim do teste, atraso, suspensão), cobranças e último pagamento na lista (Fase 3).
+- Estender teste, dar cortesia, gerar cobrança manual e marcar como pago (Fases 3 e 4).
+- Autocadastro da profissional pelo site, que faz parte do site e do app da profissional.

@@ -7,7 +7,12 @@ export type Acao =
   | "login_falhou"
   | "login_bloqueado"
   | "login_com_codigo_recuperacao"
-  | "saiu";
+  | "saiu"
+  | "profissional_cadastrada"
+  | "profissional_editada"
+  | "profissional_suspensa"
+  | "profissional_reativada"
+  | "anotacao_criada";
 
 type Detalhes = {
   email?: string | null;
@@ -20,13 +25,19 @@ type Detalhes = {
 /** Grava uma linha na auditoria. A tabela só aceita inclusões (ver migrations/0001_base.sql). */
 export async function registrar(c: Context<AppEnv>, acao: Acao, d: Detalhes = {}): Promise<void> {
   const json = (v: unknown) => (v === undefined ? null : JSON.stringify(v));
+  // Sem e-mail do Access (teste local), registra o e-mail da conta admin.
+  const email =
+    d.email ??
+    (c.get("emailAccess") ||
+      (await c.env.DB.prepare(`SELECT email FROM conta_admin WHERE id = 1`).first<{ email: string }>())?.email ||
+      null);
   await c.env.DB.prepare(
     `INSERT INTO auditoria (quando, email, acao, profissional_id, antes, depois, motivo, ip, aparelho)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       new Date().toISOString(),
-      d.email ?? (c.get("emailAccess") || null),
+      email,
       acao,
       d.profissionalId ?? null,
       json(d.antes),
