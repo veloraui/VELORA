@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { api, dataRecife, ErroApi, type ItemAuditoria } from "../api";
 
-const NOMES: Record<string, string> = {
+export const NOMES_ACOES: Record<string, string> = {
   conta_criada: "Conta do admin criada",
   login_ok: "Entrou",
   login_falhou: "Tentativa de login errada",
@@ -10,7 +11,22 @@ const NOMES: Record<string, string> = {
   saiu: "Saiu",
 };
 
+export function corAcao(acao: string): string {
+  if (acao === "login_bloqueado") return "bg-red-500";
+  if (acao === "login_falhou") return "bg-amber-500";
+  if (acao === "saiu") return "bg-slate-400";
+  return "bg-emerald-500";
+}
+
 type Resposta = { itens: ItemAuditoria[]; total: number; pagina: number; porPagina: number };
+
+/** Resume o navegador e o sistema a partir do User-Agent, para caber na tabela. */
+function aparelhoCurto(ua: string | null): string {
+  if (!ua) return "";
+  const nav = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Navegador";
+  const so = /iPhone|iPad/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  return so ? `${nav} no ${so}` : nav;
+}
 
 export function Auditoria({ aoExpirar }: { aoExpirar: () => void }) {
   const [pagina, setPagina] = useState(1);
@@ -32,74 +48,98 @@ export function Auditoria({ aoExpirar }: { aoExpirar: () => void }) {
   const paginas = dados ? Math.max(1, Math.ceil(dados.total / dados.porPagina)) : 1;
 
   return (
-    <section className="bg-white rounded-2xl border border-marinho/10 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h2 className="font-titulo text-3xl font-semibold mr-auto">Auditoria</h2>
+    <div className="entrar-suave">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div>
+          <h1 className="font-titulo text-4xl sm:text-5xl font-semibold leading-tight">Auditoria</h1>
+          <p className="text-marinho/60">
+            Cada acesso fica registrado e não pode ser alterado nem apagado.
+            {dados ? ` ${dados.total} ${dados.total === 1 ? "registro" : "registros"}.` : ""}
+          </p>
+        </div>
         <select
           value={acao}
           onChange={(e) => {
             setAcao(e.target.value);
             setPagina(1);
           }}
-          className="rounded-lg border border-marinho/20 px-3 py-1.5 text-sm bg-white"
+          className="vidro rounded-full px-4 py-2 text-sm outline-none focus:ring-4 focus:ring-amarelo/30"
         >
           <option value="">Todas as ações</option>
-          {Object.entries(NOMES).map(([id, nome]) => (
+          {Object.entries(NOMES_ACOES).map(([id, nome]) => (
             <option key={id} value={id}>
               {nome}
             </option>
           ))}
         </select>
       </div>
-      {erro && <p className="text-red-800 text-sm mb-4">{erro}</p>}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-left text-marinho/60 border-b border-marinho/10">
-            <tr>
-              <th className="py-2 pr-4 font-medium">Quando (Recife)</th>
-              <th className="py-2 pr-4 font-medium">Ação</th>
-              <th className="py-2 pr-4 font-medium">Quem</th>
-              <th className="py-2 pr-4 font-medium">Motivo</th>
-              <th className="py-2 pr-4 font-medium">IP</th>
-              <th className="py-2 font-medium">Aparelho</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dados?.itens.map((i) => (
-              <tr key={i.id} className="border-b border-marinho/5 align-top">
-                <td className="py-2 pr-4 whitespace-nowrap">{dataRecife(i.quando)}</td>
-                <td className="py-2 pr-4">{NOMES[i.acao] ?? i.acao}</td>
-                <td className="py-2 pr-4">{i.email}</td>
-                <td className="py-2 pr-4">{i.motivo}</td>
-                <td className="py-2 pr-4 font-mono text-xs">{i.ip}</td>
-                <td className="py-2 text-xs text-marinho/60 max-w-xs truncate" title={i.aparelho ?? ""}>
-                  {i.aparelho}
-                </td>
-              </tr>
-            ))}
-            {dados && dados.itens.length === 0 && (
+
+      <section className="vidro rounded-3xl p-2 sm:p-3">
+        {erro && <p className="text-red-800 text-sm m-3">{erro}</p>}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-separate border-spacing-y-1.5">
+            <thead className="text-left text-[11px] uppercase tracking-wide text-marinho/50">
               <tr>
-                <td colSpan={6} className="py-6 text-center text-marinho/60">
-                  Nada registrado ainda.
-                </td>
+                <th className="px-3 py-1 font-semibold">Quando (Recife)</th>
+                <th className="px-3 py-1 font-semibold">Ação</th>
+                <th className="px-3 py-1 font-semibold">Quem</th>
+                <th className="px-3 py-1 font-semibold">Motivo</th>
+                <th className="px-3 py-1 font-semibold">IP</th>
+                <th className="px-3 py-1 font-semibold">Aparelho</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {dados && dados.total > dados.porPagina && (
-        <div className="flex items-center justify-end gap-3 mt-4 text-sm">
-          <button disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)} className="disabled:opacity-40">
-            ← Anterior
-          </button>
-          <span>
-            Página {pagina} de {paginas}
-          </span>
-          <button disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)} className="disabled:opacity-40">
-            Próxima →
-          </button>
+            </thead>
+            <tbody>
+              {dados?.itens.map((i) => (
+                <tr key={i.id} className="bg-white/60 hover:bg-white/90 transition">
+                  <td className="px-3 py-2.5 whitespace-nowrap rounded-l-xl">{dataRecife(i.quando)}</td>
+                  <td className="px-3 py-2.5">
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                      <span className={`w-2 h-2 rounded-full ${corAcao(i.acao)}`} />
+                      {NOMES_ACOES[i.acao] ?? i.acao}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">{i.email}</td>
+                  <td className="px-3 py-2.5 text-marinho/70">{i.motivo}</td>
+                  <td className="px-3 py-2.5 font-mono text-xs">{i.ip}</td>
+                  <td className="px-3 py-2.5 text-xs text-marinho/60 whitespace-nowrap rounded-r-xl" title={i.aparelho ?? ""}>
+                    {aparelhoCurto(i.aparelho)}
+                  </td>
+                </tr>
+              ))}
+              {dados && dados.itens.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-marinho/60">
+                    Nada registrado ainda.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
-    </section>
+        {dados && dados.total > dados.porPagina && (
+          <div className="flex items-center justify-end gap-2 p-2 text-sm">
+            <button
+              aria-label="Página anterior"
+              disabled={pagina <= 1}
+              onClick={() => setPagina(pagina - 1)}
+              className="rounded-full bg-white/70 p-1.5 disabled:opacity-40"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-2">
+              Página {pagina} de {paginas}
+            </span>
+            <button
+              aria-label="Próxima página"
+              disabled={pagina >= paginas}
+              onClick={() => setPagina(pagina + 1)}
+              className="rounded-full bg-white/70 p-1.5 disabled:opacity-40"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

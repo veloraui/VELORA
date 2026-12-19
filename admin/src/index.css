@@ -3,6 +3,7 @@
 /* Identidade Vélora (brand/README.md) */
 @theme {
   --color-marinho: #0b1f3a;
+  --color-marinho-claro: #1c3a63;
   --color-dourado: #c9a227;
   --color-dourado-escuro: #8a6d12;
   --color-amarelo: #f5c518;
@@ -11,6 +12,65 @@
   --font-titulo: "Cormorant Garamond", ui-serif, Georgia, serif;
 }
 
+/* Fundo: marfim com manchas desfocadas de marinho, dourado e amarelo, que aparecem através do vidro. */
 body {
-  @apply bg-marfim text-marinho font-sans antialiased;
+  @apply text-marinho font-sans antialiased;
+  min-height: 100vh;
+  background-color: var(--color-marfim);
+}
+
+/* Camada fixa atrás de tudo (background-attachment: fixed não funciona bem no iPhone). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(42rem 32rem at 8% 0%, rgb(201 162 39 / 0.45), transparent 70%),
+    radial-gradient(38rem 30rem at 100% 12%, rgb(11 31 58 / 0.38), transparent 70%),
+    radial-gradient(36rem 28rem at 70% 100%, rgb(245 197 24 / 0.38), transparent 70%),
+    radial-gradient(30rem 26rem at 0% 100%, rgb(28 58 99 / 0.28), transparent 70%);
+}
+
+/* Cartão de vidro claro */
+@utility vidro {
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.8) inset,
+    0 10px 30px -12px rgb(11 31 58 / 0.25);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* Cartão de destaque: marinho com brilho dourado */
+@utility vidro-marinho {
+  background:
+    radial-gradient(28rem 16rem at 100% 0%, rgb(201 162 39 / 0.45), transparent 70%),
+    linear-gradient(135deg, #0b1f3a 0%, #1c3a63 100%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: 0 18px 40px -16px rgb(11 31 58 / 0.6);
+  color: white;
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility entrar-suave {
+  animation: subir 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

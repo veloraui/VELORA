@@ -1,13 +1,14 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 
-export function Cartao({ titulo, children }: { titulo: string; children: ReactNode }) {
+/** Tela centralizada com um cartão de vidro (login e primeiro acesso). */
+export function Cartao({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-marinho/10 p-8">
-        <div className="flex flex-col items-center mb-6">
-          <img src="/icone.png" alt="" className="w-14 h-14 rounded-xl mb-3" />
-          <h1 className="font-titulo text-3xl font-semibold">{titulo}</h1>
-          <p className="text-sm text-marinho/60">Painel admin Vélora</p>
+      <div className="vidro entrar-suave w-full max-w-md rounded-3xl p-8 sm:p-10">
+        <div className="flex flex-col items-center mb-7 text-center">
+          <img src="/icone.png" alt="" className="w-16 h-16 rounded-2xl mb-4 shadow-lg shadow-marinho/30" />
+          <h1 className="font-titulo text-4xl font-semibold leading-tight">{titulo}</h1>
+          <p className="text-sm text-marinho/60 mt-1">{subtitulo ?? "Painel admin Vélora"}</p>
         </div>
         {children}
       </div>
@@ -18,10 +19,10 @@ export function Cartao({ titulo, children }: { titulo: string; children: ReactNo
 export function Campo({ rotulo, ...props }: { rotulo: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="block mb-4">
-      <span className="block text-sm font-medium mb-1">{rotulo}</span>
+      <span className="block text-xs font-semibold uppercase tracking-wide text-marinho/60 mb-1.5">{rotulo}</span>
       <input
         {...props}
-        className="w-full rounded-lg border border-marinho/20 px-3 py-2 outline-none focus:border-marinho focus:ring-2 focus:ring-amarelo/60"
+        className="w-full rounded-xl border border-white/80 bg-white/70 px-4 py-2.5 outline-none transition placeholder:text-marinho/30 focus:bg-white focus:border-dourado focus:ring-4 focus:ring-amarelo/30"
       />
     </label>
   );
@@ -31,7 +32,7 @@ export function Botao({ children, ...props }: ButtonHTMLAttributes<HTMLButtonEle
   return (
     <button
       {...props}
-      className="w-full rounded-lg bg-marinho text-white font-semibold py-2.5 hover:bg-marinho/90 disabled:opacity-60"
+      className="w-full rounded-xl bg-gradient-to-br from-marinho to-marinho-claro text-white font-semibold py-3 shadow-lg shadow-marinho/25 transition hover:shadow-xl hover:shadow-marinho/30 hover:-translate-y-px active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0"
     >
       {children}
     </button>
@@ -40,7 +41,7 @@ export function Botao({ children, ...props }: ButtonHTMLAttributes<HTMLButtonEle
 
 export function BotaoLink({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...props} type="button" className="text-sm text-dourado-escuro underline underline-offset-2 bg-white">
+    <button {...props} type="button" className="text-sm font-medium text-dourado-escuro hover:underline underline-offset-4">
       {children}
     </button>
   );
@@ -49,8 +50,42 @@ export function BotaoLink({ children, ...props }: ButtonHTMLAttributes<HTMLButto
 export function Erro({ mensagem }: { mensagem: string | null }) {
   if (!mensagem) return null;
   return (
-    <p role="alert" className="mb-4 rounded-lg bg-red-50 text-red-800 text-sm px-3 py-2">
+    <p role="alert" className="mb-4 rounded-xl bg-red-50/90 border border-red-200 text-red-800 text-sm px-4 py-2.5">
       {mensagem}
     </p>
+  );
+}
+
+/** Anel de progresso (0 a 1), como no cartão de destaque da tela inicial. */
+export function Anel({ valor, rotulo, tamanho = 112 }: { valor: number; rotulo: string; tamanho?: number }) {
+  const r = 42;
+  const volta = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: tamanho, height: tamanho }}>
+      <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgb(255 255 255 / 0.15)" strokeWidth="9" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="url(#ouro)"
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={volta}
+          strokeDashoffset={volta * (1 - Math.min(1, Math.max(0, valor)))}
+        />
+        <defs>
+          <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#F5C518" />
+            <stop offset="100%" stopColor="#C9A227" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-2xl font-semibold">{Math.round(valor * 100)}%</span>
+        <span className="text-[10px] uppercase tracking-wider text-white/60">{rotulo}</span>
+      </div>
+    </div>
   );
 }

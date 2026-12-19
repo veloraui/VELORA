@@ -24,14 +24,13 @@ export function App() {
 
   const faixaLocal =
     estado.ambiente === "local" ? (
-      <div className="bg-amarelo text-marinho text-xs text-center py-1 font-medium">
-        Modo de teste local: o Cloudflare Access está desligado.
+      <div className="mx-auto mb-4 w-fit sm:fixed sm:bottom-4 sm:right-4 sm:mb-0 z-50 rounded-full bg-amarelo/95 text-marinho text-xs px-4 py-2 font-semibold shadow-lg">
+        Teste local · Cloudflare Access desligado
       </div>
     ) : null;
 
   return (
     <>
-      {faixaLocal}
       {!estado.configurada ? (
         <PrimeiroAcesso aoConcluir={carregar} />
       ) : !estado.logado ? (
@@ -39,6 +38,7 @@ export function App() {
       ) : (
         <Painel aoSair={carregar} />
       )}
+      {faixaLocal}
     </>
   );
 }

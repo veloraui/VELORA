@@ -79,7 +79,7 @@ export function PrimeiroAcesso({ aoConcluir }: { aoConcluir: () => void }) {
           <li>Leia o QR Code abaixo. Cada sócio pode ler no próprio celular.</li>
           <li>Digite o código de 6 dígitos que aparecer.</li>
         </ol>
-        {qr && <img src={qr} alt="QR Code do 2FA" className="mx-auto mb-3 w-[220px] h-[220px]" />}
+        {qr && <img src={qr} alt="QR Code do 2FA" className="mx-auto mb-3 w-[220px] h-[220px] rounded-2xl bg-white p-2 shadow-md" />}
         <p className="text-xs text-center text-marinho/60 mb-5">
           Sem câmera? Digite esta chave no app:
           <br />
@@ -102,14 +102,14 @@ export function PrimeiroAcesso({ aoConcluir }: { aoConcluir: () => void }) {
       </p>
       <ul className="grid grid-cols-2 gap-2 font-mono text-center mb-4 select-all">
         {codigos.map((c) => (
-          <li key={c} className="rounded bg-marfim py-1.5">
+          <li key={c} className="rounded-xl bg-white/70 border border-white py-2 tracking-wider">
             {c}
           </li>
         ))}
       </ul>
       <button
         type="button"
-        className="w-full mb-4 text-sm rounded-lg border border-marinho/20 py-2"
+        className="w-full mb-4 text-sm font-medium rounded-xl border border-marinho/15 bg-white/60 py-2.5 hover:bg-white"
         onClick={() => navigator.clipboard?.writeText(codigos.join("\n"))}
       >
         Copiar os códigos

@@ -255,6 +255,29 @@ app.get("/eu", async (c) => {
   return c.json({ email: conta?.email, emailAccess: c.get("emailAccess") || null, codigosRecuperacaoRestantes: rec?.n ?? 0 });
 });
 
+// Números da tela inicial: atividade de acesso dos últimos 7 dias.
+app.get("/resumo", async (c) => {
+  const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const contar = (acoes: string[]) =>
+    c.env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM auditoria WHERE quando >= ? AND acao IN (${acoes.map(() => "?").join(",")})`,
+    )
+      .bind(desde, ...acoes)
+      .first<{ n: number }>()
+      .then((r) => r?.n ?? 0);
+  const [entradas, erros, bloqueios, sessoes, recentes] = await Promise.all([
+    contar(["login_ok", "login_com_codigo_recuperacao", "conta_criada"]),
+    contar(["login_falhou"]),
+    contar(["login_bloqueado"]),
+    c.env.DB.prepare(`SELECT COUNT(*) AS n FROM sessoes WHERE expira_em > ? AND ultimo_uso_em > ?`)
+      .bind(new Date().toISOString(), new Date(Date.now() - 30 * 60 * 1000).toISOString())
+      .first<{ n: number }>()
+      .then((r) => r?.n ?? 0),
+    c.env.DB.prepare(`SELECT id, quando, acao, ip FROM auditoria ORDER BY id DESC LIMIT 6`).all(),
+  ]);
+  return c.json({ entradas, erros, bloqueios, sessoes, recentes: recentes.results });
+});
+
 app.get("/auditoria", async (c) => {
   const porPagina = 50;
   const pagina = Math.max(1, Number(c.req.query("pagina")) || 1);
