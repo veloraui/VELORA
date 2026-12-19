@@ -304,6 +304,11 @@ app.route("/profissionais", profissionais);
 app.notFound((c) => erro(c, 404, "Rota não encontrada."));
 app.onError((e, c) => {
   console.error(e);
+  // Banco sem as tabelas mais novas: acontece quando o código foi atualizado e as migrações não rodaram.
+  if (/no such (table|column)/i.test(String(e?.message ?? e))) {
+    const comando = c.env.AMBIENTE === "local" ? "npm run db:migrar" : "npm run db:migrar:producao";
+    return c.json({ erro: `O banco está desatualizado. Rode "${comando}" no Terminal e recarregue a página.` }, 500);
+  }
   return c.json({ erro: "Erro interno. Tente de novo." }, 500);
 });
 
