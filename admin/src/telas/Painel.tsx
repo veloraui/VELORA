@@ -6,6 +6,7 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Mail,
   Menu,
   ScrollText,
   Settings,
@@ -20,8 +21,10 @@ import { ListaProfissionais } from "./Profissionais";
 import { NovaProfissional } from "./NovaProfissional";
 import { Ficha } from "./Ficha";
 import { ir, useRota } from "../rota";
+import { Emails } from "./Emails";
+import { CartaoSimulador, type Config } from "../simulador";
 
-type Aba = "inicio" | "profissionais" | "auditoria";
+type Aba = "inicio" | "profissionais" | "emails" | "auditoria";
 type Eu = { email: string; emailAccess: string | null; codigosRecuperacaoRestantes: number };
 type Resumo = {
   entradas: number;
@@ -36,15 +39,20 @@ const MENU: { id: Aba | null; rotulo: string; icone: Icone }[] = [
   { id: "inicio", rotulo: "Início", icone: LayoutDashboard },
   { id: "profissionais", rotulo: "Profissionais", icone: Users },
   { id: null, rotulo: "Financeiro", icone: Wallet },
+  { id: "emails", rotulo: "E-mails", icone: Mail },
   { id: "auditoria", rotulo: "Auditoria", icone: ScrollText },
   { id: null, rotulo: "Configurações", icone: Settings },
 ];
 
 export function Painel({ aoSair }: { aoSair: () => void }) {
   const rota = useRota();
-  const aba = (["inicio", "profissionais", "auditoria"].includes(rota[0]) ? rota[0] : "inicio") as Aba;
+  const aba = (["inicio", "profissionais", "emails", "auditoria"].includes(rota[0]) ? rota[0] : "inicio") as Aba;
   const [menuAberto, setMenuAberto] = useState(false);
   const [eu, setEu] = useState<Eu | null>(null);
+  const [config, setConfig] = useState<Config | null>(null);
+  useEffect(() => {
+    api<Config>("/config").then(setConfig).catch(() => {});
+  }, []);
   const [aviso] = useState(() => sessionStorage.getItem("aviso"));
   useEffect(() => sessionStorage.removeItem("aviso"), []);
 
@@ -131,13 +139,14 @@ export function Painel({ aoSair }: { aoSair: () => void }) {
             Configurações.
           </p>
         )}
-        {aba === "inicio" && <Inicio eu={eu} aoExpirar={aoSair} irParaAuditoria={() => ir("auditoria")} />}
+        {aba === "inicio" && <Inicio eu={eu} config={config} aoExpirar={aoSair} irParaAuditoria={() => ir("auditoria")} />}
+        {aba === "emails" && <Emails aoExpirar={aoSair} />}
         {aba === "auditoria" && <Auditoria aoExpirar={aoSair} />}
         {aba === "profissionais" &&
           (rota[1] === "novo" ? (
             <NovaProfissional aoExpirar={aoSair} />
           ) : rota[1] ? (
-            <Ficha key={rota[1]} id={rota[1]} aoExpirar={aoSair} />
+            <Ficha key={rota[1]} id={rota[1]} config={config} aoExpirar={aoSair} />
           ) : (
             <ListaProfissionais aoExpirar={aoSair} />
           ))}
@@ -159,12 +168,21 @@ const hoje = () =>
   );
 
 const PROXIMAS_FASES = [
-  "Cobrança Pix pelo Mercado Pago",
   "Dashboard, financeiro e configurações",
   "Ver como a profissional",
 ];
 
-function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: () => void; irParaAuditoria: () => void }) {
+function Inicio({
+  eu,
+  config,
+  aoExpirar,
+  irParaAuditoria,
+}: {
+  eu: Eu | null;
+  config: Config | null;
+  aoExpirar: () => void;
+  irParaAuditoria: () => void;
+}) {
   const [resumo, setResumo] = useState<Resumo | null>(null);
 
   useEffect(() => {
@@ -173,7 +191,7 @@ function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: 
       .catch((e) => e instanceof ErroApi && e.status === 401 && aoExpirar());
   }, [aoExpirar]);
 
-  const fasesProntas = 2;
+  const fasesProntas = 3;
   const numeros: { rotulo: string; valor: number | string; detalhe: string; icone: Icone; destaque?: boolean }[] = [
     { rotulo: "Entradas", valor: resumo?.entradas ?? "–", detalhe: "últimos 7 dias", icone: LogIn },
     { rotulo: "Tentativas erradas", valor: resumo?.erros ?? "–", detalhe: "últimos 7 dias", icone: Activity },
@@ -205,11 +223,13 @@ function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: 
         </div>
       </div>
 
+      {config?.simulador && <CartaoSimulador config={config} aoExpirar={aoExpirar} />}
+
       <div className="grid gap-5 xl:grid-cols-3 mb-5">
         <section className="vidro-marinho rounded-3xl p-6 sm:p-7 xl:col-span-2 flex flex-col sm:flex-row gap-6 items-start sm:items-center">
           <div className="flex-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amarelo mb-4">
-              <ShieldCheck className="w-3.5 h-3.5" /> Fases 1 e 2 prontas
+              <ShieldCheck className="w-3.5 h-3.5" /> Fases 1, 2 e 3 prontas
             </span>
             <h2 className="font-titulo text-3xl sm:text-4xl font-semibold leading-tight mb-2">
               O painel está <em className="text-amarelo">protegido</em>
@@ -272,10 +292,10 @@ function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: 
 
       <section className="vidro rounded-3xl p-5">
         <h3 className="font-semibold mb-3">Próximas fases</h3>
-        <div className="grid gap-2 sm:grid-cols-3 text-sm">
+        <div className="grid gap-2 sm:grid-cols-2 text-sm">
           {PROXIMAS_FASES.map((f, i) => (
             <div key={f} className="rounded-xl bg-white/60 px-3 py-2.5 flex gap-2">
-              <span className="font-semibold text-dourado-escuro">{i + 3}</span>
+              <span className="font-semibold text-dourado-escuro">{i + 4}</span>
               <span className="text-marinho/75">{f}</span>
             </div>
           ))}

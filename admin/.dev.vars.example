@@ -4,3 +4,6 @@ AMBIENTE=local
 # Em produção, gere outra com: openssl rand -base64 32
 # e grave com: npx wrangler secret put CHAVE_CRIPTO
 CHAVE_CRIPTO=10o0TbD+KIFYbWb6qbxFdaF7NhGzgEWbf5DZ5fG1KXM=
+# Pix e e-mails de mentira: nada sai do seu computador.
+PAGAMENTOS=simulado
+EMAILS=simulado

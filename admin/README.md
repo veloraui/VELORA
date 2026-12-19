@@ -4,6 +4,7 @@ Painel dos sócios, seguindo o [plano do painel admin](../docs/painel-admin.md).
 
 - **Fase 1 (Base):** login único com senha e 2FA, sessão protegida, auditoria e Cloudflare Access em produção.
 - **Fase 2 (Profissionais):** cadastro, lista com busca e filtros, ficha, anotações internas, suspender/reativar e linha do tempo de status.
+- **Fase 3 (Cobrança):** Pix 3 dias antes do vencimento, webhook do Mercado Pago, automações diárias (avisos, atraso, suspensão, cancelamento), e-mails e cobrança manual. No computador, Pix e e-mails são simulados.
 
 - **Telas:** React + TypeScript + Tailwind (Vite), em `src/`
 - **API:** Hono no Cloudflare Workers, em `worker/`
@@ -48,6 +49,13 @@ Uma faixa amarela no topo avisa que é o modo de teste local, em que o Cloudflar
 5. **Errar 5 vezes seguidas:** o login fica bloqueado por 15 minutos.
 6. **Auditoria:** a aba mostra cada entrada, saída, erro e bloqueio, com data no horário de Recife, IP e aparelho.
 7. **Profissionais:** cadastre uma profissional (use um CPF válido, por exemplo `529.982.247-25`). Confira as datas do teste, busque por nome ou CPF, escreva uma anotação, suspenda e reative. Cada ação aparece na linha do tempo e na auditoria.
+8. **Cobrança (simulada):** na tela **Início**, use o **Simulador de dias** para avançar o calendário. Exemplo com uma profissional cadastrada hoje:
+   - avance 7 dias: o Pix é gerado e o e-mail aparece em **E-mails**;
+   - na ficha dela, clique em **Simular pagamento**: a conta vira Ativa e o próximo vencimento pula um mês;
+   - com outra profissional, avance sem pagar: ela fica Em atraso um dia depois do vencimento e Suspensa no 6º dia;
+   - na ficha da suspensa, **Gerar cobrança manual** e **Simular pagamento**: ela volta a ficar Ativa.
+
+O simulador só anda para frente. Para voltar ao dia de hoje, recomece do zero (veja abaixo) e limpe o dia simulado no navegador com `localStorage.clear()` no console, ou use outra janela anônima.
 
 ### Recomeçar do zero
 
@@ -78,7 +86,7 @@ npm run dev
 
 | Comando | O que faz |
 | --- | --- |
-| `npm test` | Roda os testes de senha, 2FA, cifra, códigos de recuperação, CPF, endereço e datas |
+| `npm test` | Roda os testes de senha, 2FA, cifra, códigos de recuperação, CPF, endereço, datas, Pix e webhook |
 | `npm run typecheck` | Confere os tipos do TypeScript |
 | `npm run build` | Gera as telas em `dist/` |
 
@@ -106,6 +114,11 @@ Ainda não foi feito. Os passos, quando chegar a hora:
 4. Gerar a chave com `openssl rand -base64 32` e gravar com `npx wrangler secret put CHAVE_CRIPTO`
 5. No Zero Trust, criar a aplicação do Access para `admin.veloraui.com.br`, liberando só o e-mail da empresa. Preencher `ACCESS_TEAM_DOMAIN` (ex.: `velora.cloudflareaccess.com`) e `ACCESS_AUD` no `wrangler.jsonc`
 6. `npm run deploy` e apontar o domínio `admin.veloraui.com.br` para o Worker
+7. **Mercado Pago:** em Suas integrações, criar a aplicação e gravar o Access Token com `npx wrangler secret put MP_ACCESS_TOKEN`. Em Webhooks, apontar para `https://admin.veloraui.com.br/api/webhooks/mercadopago` (evento Pagamentos) e gravar a assinatura secreta com `npx wrangler secret put MP_WEBHOOK_SECRET`
+8. **Cloudflare Access:** criar uma regra **Bypass** só para o caminho `/api/webhooks/*`, senão o Mercado Pago não consegue avisar os pagamentos
+9. **Resend:** verificar o domínio `veloraui.com.br` e gravar a chave com `npx wrangler secret put RESEND_API_KEY`
+
+Antes de usar com dinheiro de verdade, vale testar com as credenciais de teste do Mercado Pago. A assinatura do webhook segue a documentação atual, mas ainda não foi testada contra o Mercado Pago real.
 
 ## Regras da Fase 2
 
@@ -118,10 +131,27 @@ Ainda não foi feito. Os passos, quando chegar a hora:
 | Suspender / reativar | Manual e com motivo. Reativar volta ao status de antes da suspensão |
 | CPF | Não pode ser editado depois do cadastro |
 
+## Regras da Fase 3
+
+| Quando | O que acontece | E-mail |
+| --- | --- | --- |
+| 3 dias e 1 dia antes do fim do teste | Aviso | "Seu teste termina em X dias" |
+| 3 dias antes do vencimento | Gera o Pix (vale até o fim da carência) | Pix copia e cola e link do QR Code |
+| Dia do vencimento, sem pagamento | Lembrete | "Vence hoje" |
+| 1 dia depois do vencimento | Em atraso | "5 dias até a suspensão" |
+| 6º dia depois do vencimento | Suspensa, Pix expira | "Conta suspensa" |
+| 30 dias suspensa | Cancelada, dados guardados por 120 dias | — |
+| Pagamento confirmado | Ativa na hora, próximo vencimento um mês depois, no dia âncora | Recibo |
+| Todo dia | Confere no Mercado Pago os Pix pendentes, caso um aviso tenha se perdido | — |
+
+- As automações rodam às 08:00 de Recife (Cron Trigger) e podem rodar de novo sem duplicar Pix nem e-mails.
+- Uma conta suspensa não gera Pix sozinha. Para ela voltar, use **Gerar cobrança manual** na ficha.
+- O webhook confere a assinatura e sempre consulta o pagamento na API do Mercado Pago (valor e ID da cobrança) antes de dar baixa.
+
 ## Fica para as próximas fases
 
-- Avisar os sócios por e-mail quando o login for bloqueado (depende do envio de e-mails, na Fase 3).
+- Avisar os sócios por e-mail quando o login for bloqueado.
 - Trocar a senha, refazer o 2FA e gerar novos códigos de recuperação (tela de Configurações, Fase 4).
-- Mudança automática de status (fim do teste, atraso, suspensão), cobranças e último pagamento na lista (Fase 3).
-- Estender teste, dar cortesia, gerar cobrança manual e marcar como pago (Fases 3 e 4).
+- Estender teste, dar cortesia e marcar como pago (Fase 4).
+- Apagar de vez as contas 120 dias depois do cancelamento (Fase 4).
 - Autocadastro da profissional pelo site, que faz parte do site e do app da profissional.

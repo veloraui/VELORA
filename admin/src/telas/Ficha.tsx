@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, Ban, CalendarDays, CreditCard, ExternalLink, Eye, IdCard, Mail, Pencil, Phone, RotateCcw, StickyNote } from "lucide-react";
+import { ArrowLeft, Ban, CalendarDays, ExternalLink, Eye, IdCard, Mail, Pencil, Phone, RotateCcw, StickyNote } from "lucide-react";
 import { api, dataRecife, dia, ErroApi, formatarCpf, formatarTelefone, NOMES_STATUS, type Status } from "../api";
 import { AreaTexto, Botao, BotaoSecundario, Campo, Erro, Janela, SeloStatus } from "../ui";
 import { CamposDados, type Dados } from "./NovaProfissional";
+import { CartaoCobrancas, type CobrancaFicha } from "./Cobrancas";
+import type { Config } from "../simulador";
 
 type Profissional = {
   id: string;
@@ -21,11 +23,11 @@ type Profissional = {
 };
 type Historico = { id: number; de: Status | null; para: Status; quando: string; origem: string; motivo: string | null };
 type Anotacao = { id: number; texto: string; autor: string | null; quando: string };
-type Resposta = { profissional: Profissional; historico: Historico[]; anotacoes: Anotacao[] };
+type Resposta = { profissional: Profissional; historico: Historico[]; anotacoes: Anotacao[]; cobrancas: CobrancaFicha[] };
 
 const ORIGENS: Record<string, string> = { socio: "pelos sócios", automatico: "automático", webhook: "pagamento" };
 
-export function Ficha({ id, aoExpirar }: { id: string; aoExpirar: () => void }) {
+export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | null; aoExpirar: () => void }) {
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | null>(null);
@@ -138,14 +140,7 @@ export function Ficha({ id, aoExpirar }: { id: string; aoExpirar: () => void }) 
             </section>
           </div>
 
-          <section className="vidro rounded-3xl p-5">
-            <h3 className="font-semibold mb-1 flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-dourado-escuro" /> Cobranças
-            </h3>
-            <p className="text-sm text-marinho/60">
-              O histórico de cobranças Pix, a cobrança manual, a cortesia e o "marcar como pago" chegam com a Fase 3.
-            </p>
-          </section>
+<CartaoCobrancas profissionalId={p.id} cobrancas={dados.cobrancas} config={config} aoMudar={carregar} aoExpirar={aoExpirar} />
 
           <Anotacoes id={p.id} anotacoes={dados.anotacoes} aoSalvar={carregar} aoExpirar={aoExpirar} />
         </div>

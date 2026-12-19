@@ -17,6 +17,11 @@ import {
   sha256Hex,
 } from "./lib/cripto";
 import profissionais from "./rotas/profissionais";
+import cobrancas from "./rotas/cobrancas";
+import webhooks from "./rotas/webhooks";
+import { rodarAutomacoes } from "./lib/automacoes";
+import { hojeRecife } from "./lib/regras";
+import type { Env } from "./env";
 import { criarSessao, encerrarSessao, limparSessoesVencidas, sessaoValida } from "./lib/sessao";
 
 // Após 5 tentativas erradas seguidas, o login fica bloqueado por 15 minutos.
@@ -48,8 +53,11 @@ app.use("*", async (c, next) => {
 });
 
 // 2. Cloudflare Access: fora do computador local, toda chamada precisa do token do Access.
+// O webhook do Mercado Pago não passa pelo Access nem pela checagem de origem (tem assinatura própria).
+const ehWebhook = (caminho: string) => caminho.startsWith("/api/webhooks/");
+
 app.use("*", async (c, next) => {
-  if (c.env.AMBIENTE === "local") return next();
+  if (c.env.AMBIENTE === "local" || ehWebhook(c.req.path)) return next();
   const email = await emailDoAccess(c.req.raw, c.env);
   if (!email) return erro(c, 403, "Acesso negado pelo Cloudflare Access.");
   c.set("emailAccess", email);
@@ -58,7 +66,7 @@ app.use("*", async (c, next) => {
 
 // 3. Proteção contra CSRF: o que grava só é aceito se vier do próprio painel.
 app.use("*", async (c, next) => {
-  if (c.req.method === "GET" || c.req.method === "HEAD") return next();
+  if (c.req.method === "GET" || c.req.method === "HEAD" || ehWebhook(c.req.path)) return next();
   const origem = c.req.header("Origin");
   const permitidas = [new URL(c.req.url).origin];
   // No computador, "npm run dev:telas" abre as telas em localhost:5173 e repassa a API para cá.
@@ -234,6 +242,8 @@ app.post("/entrar", async (c) => {
   return c.json({ ok: true });
 });
 
+app.route("/webhooks", webhooks);
+
 // ---------- Daqui para baixo, só com sessão ----------
 
 app.use("*", async (c, next) => {
@@ -300,6 +310,7 @@ app.get("/auditoria", async (c) => {
 });
 
 app.route("/profissionais", profissionais);
+app.route("/", cobrancas);
 
 app.notFound((c) => erro(c, 404, "Rota não encontrada."));
 app.onError((e, c) => {
@@ -312,4 +323,10 @@ app.onError((e, c) => {
   return c.json({ erro: "Erro interno. Tente de novo." }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Cron Trigger diário (wrangler.jsonc): 11:00 UTC = 08:00 em Recife.
+  async scheduled(_evento: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(rodarAutomacoes(env, hojeRecife(), "cron"));
+  },
+} satisfies ExportedHandler<Env>;

@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { AppEnv } from "../env";
+import type { AppEnv, Env } from "../env";
 
 export type Acao =
   | "conta_criada"
@@ -12,7 +12,11 @@ export type Acao =
   | "profissional_editada"
   | "profissional_suspensa"
   | "profissional_reativada"
-  | "anotacao_criada";
+  | "anotacao_criada"
+  | "cobranca_gerada"
+  | "pagamento_confirmado"
+  | "status_automatico"
+  | "automacoes_rodadas";
 
 type Detalhes = {
   email?: string | null;
@@ -46,5 +50,16 @@ export async function registrar(c: Context<AppEnv>, acao: Acao, d: Detalhes = {}
       c.get("ip"),
       c.get("aparelho"),
     )
+    .run();
+}
+
+/** Auditoria de ações do próprio sistema (automações diárias e webhook), sem sessão nem IP. */
+export async function registrarSistema(env: Env, acao: Acao, d: Detalhes = {}, origem = "sistema"): Promise<void> {
+  const json = (v: unknown) => (v === undefined ? null : JSON.stringify(v));
+  await env.DB.prepare(
+    `INSERT INTO auditoria (quando, email, acao, profissional_id, antes, depois, motivo, ip, aparelho)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+  )
+    .bind(new Date().toISOString(), d.email ?? origem, acao, d.profissionalId ?? null, json(d.antes), json(d.depois), d.motivo ?? null, origem)
     .run();
 }
