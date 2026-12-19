@@ -77,6 +77,7 @@ A conta sai de Ativa por falta de pagamento ou por pedido de cancelamento, e vol
 | Validade do Pix | Até o fim da carência, para a mesma cobrança servir durante todo o atraso **\[SUPOSIÇÃO\]** |
 | Carência | 5 dias após o vencimento com status Em atraso. No 6º dia, a conta é suspensa |
 | Pagamento em atraso | Reativa na hora e o próximo vencimento continua no dia âncora (não muda a data) **\[SUPOSIÇÃO\]** |
+| Volta de suspensa ou cancelada | O dia do pagamento vira o novo dia âncora, e o próximo vencimento fica um mês depois (decidido em 19/12/2026) |
 | Confirmação | Webhook do Mercado Pago, conferido por assinatura, e o sistema consulta o pagamento na API antes de dar baixa (valor, status aprovado, ID da cobrança) |
 
 ### Exemplo

@@ -132,16 +132,19 @@ export async function confirmarPagamento(
     .run();
   if (baixa.meta.changes !== 1) return "ja_estava_paga";
 
-  // O pagamento cobre um mês a partir do vencimento da cobrança, sempre no dia âncora.
-  const coberto = somarMeses(cob.vencimento, 1, prof.dia_ancora);
-  const proximo = coberto > prof.proximo_vencimento ? coberto : prof.proximo_vencimento;
+  // Quem volta de suspensa ou cancelada passa a vencer no dia em que pagou (decisão dos sócios, 19/12/2026).
+  // Nos outros casos o pagamento cobre um mês a partir do vencimento da cobrança, no mesmo dia âncora.
+  const voltando = prof.status === "suspensa" || prof.status === "cancelada";
+  const ancora = voltando ? Number(diaPagamento.slice(8, 10)) : prof.dia_ancora;
+  const coberto = voltando ? somarMeses(diaPagamento, 1, ancora) : somarMeses(cob.vencimento, 1, ancora);
+  const proximo = voltando || coberto > prof.proximo_vencimento ? coberto : prof.proximo_vencimento;
   const origemHistorico = origem === "simulador" ? "webhook" : origem === "reconciliacao" ? "automatico" : "webhook";
 
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE profissionais SET status = 'ativa', proximo_vencimento = ?, suspensa_em = NULL, cancelada_em = NULL, apagar_em = NULL, atualizada_em = ?
+      `UPDATE profissionais SET status = 'ativa', proximo_vencimento = ?, dia_ancora = ?, suspensa_em = NULL, cancelada_em = NULL, apagar_em = NULL, atualizada_em = ?
        WHERE id = ?`,
-    ).bind(proximo, pagaEmIso, prof.id),
+    ).bind(proximo, ancora, pagaEmIso, prof.id),
     // Outras cobranças pendentes do mesmo período ou de antes perdem o sentido.
     env.DB.prepare(`UPDATE cobrancas SET status = 'cancelada' WHERE profissional_id = ? AND status = 'pendente' AND vencimento <= ? AND id != ?`).bind(
       prof.id,
@@ -162,8 +165,8 @@ export async function confirmarPagamento(
     "pagamento_confirmado",
     {
       profissionalId: prof.id,
-      antes: { status: prof.status, proximo_vencimento: prof.proximo_vencimento },
-      depois: { status: "ativa", proximo_vencimento: proximo, cobranca: cob.id },
+      antes: { status: prof.status, proximo_vencimento: prof.proximo_vencimento, dia_ancora: prof.dia_ancora },
+      depois: { status: "ativa", proximo_vencimento: proximo, dia_ancora: ancora, cobranca: cob.id },
       motivo: origem === "simulador" ? "pagamento simulado" : origem === "reconciliacao" ? "conferência diária" : null,
     },
     origem,
