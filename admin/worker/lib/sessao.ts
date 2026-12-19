@@ -79,3 +79,9 @@ export async function limparSessoesVencidas(c: Context<AppEnv>): Promise<void> {
     .bind(new Date().toISOString(), limiteInatividade)
     .run();
 }
+
+/** Depois de trocar a senha ou o 2FA: derruba as outras sessões abertas e mantém só a atual. */
+export async function encerrarOutrasSessoes(c: Context<AppEnv>): Promise<void> {
+  const token = getCookie(c, nomeCookie(c));
+  await c.env.DB.prepare(`DELETE FROM sessoes WHERE token_hash != ?`).bind(token ? await sha256Hex(token) : "").run();
+}

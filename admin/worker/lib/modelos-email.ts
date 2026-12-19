@@ -32,13 +32,13 @@ type Prof = { nome: string };
 type Cob = { valorCentavos: number; vencimento: string; validaAte: string; copiaCola: string; link: string | null };
 
 export const modelos = {
-  fimDoTeste(prof: Prof, dias: number, fimDoTeste: string) {
+  fimDoTeste(prof: Prof, dias: number, fimDoTeste: string, precoCentavos: number) {
     return {
       assunto: dias === 1 ? "Seu teste grátis termina amanhã" : `Seu teste grátis termina em ${dias} dias`,
       html: moldura(
         dias === 1 ? "Seu teste termina amanhã" : `Seu teste termina em ${dias} dias`,
         p(`Oi, ${esc(primeiroNome(prof.nome))}!`) +
-          p(`Seu teste grátis do Vélora vai até <strong>${diaBr(fimDoTeste)}</strong>. Para continuar usando, a mensalidade é de R$ 69,90 por mês, paga por Pix.`) +
+          p(`Seu teste grátis do Vélora vai até <strong>${diaBr(fimDoTeste)}</strong>. Para continuar usando, a mensalidade é de ${reais(precoCentavos)} por mês, paga por Pix.`) +
           p("Vamos mandar o Pix por e-mail alguns dias antes do vencimento. Não precisa fazer nada agora."),
       ),
     };
@@ -94,6 +94,18 @@ export const modelos = {
         "Pagamento recebido",
         p(`Oi, ${esc(primeiroNome(prof.nome))}! Recebemos ${reais(valorCentavos)} referente a ${competencia.split("-").reverse().join("/")}, em ${diaBr(pagaEm)}.`) +
           p(`Sua conta está ativa. O próximo vencimento é ${diaBr(proximoVencimento)}.`),
+      ),
+    };
+  },
+  loginBloqueado(ate: string, ip: string) {
+    const hora = new Date(ate).toLocaleTimeString("pt-BR", { timeZone: "America/Recife", hour: "2-digit", minute: "2-digit" });
+    return {
+      assunto: "Login do painel admin bloqueado",
+      html: moldura(
+        "Login bloqueado por 15 minutos",
+        p(`Houve 5 tentativas erradas seguidas de entrar no painel admin da Vélora. O login fica bloqueado até as <strong>${esc(hora)}</strong> (horário de Recife).`) +
+          p(`IP da última tentativa: ${esc(ip)}.`) +
+          p("Se não foi um de vocês, troquem a senha em Configurações assim que o bloqueio acabar."),
       ),
     };
   },

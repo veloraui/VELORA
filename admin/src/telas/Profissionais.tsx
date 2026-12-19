@@ -21,7 +21,12 @@ const FILTROS: (Status | "")[] = ["", "em_teste", "ativa", "em_atraso", "suspens
 export function ListaProfissionais({ aoExpirar }: { aoExpirar: () => void }) {
   const [busca, setBusca] = useState("");
   const [buscaAplicada, setBuscaAplicada] = useState("");
-  const [status, setStatus] = useState<Status | "">("");
+  const [status, setStatus] = useState<Status | "">(() => {
+    // O dashboard pode abrir a lista já filtrada.
+    const s = sessionStorage.getItem("filtro-status") as Status | null;
+    sessionStorage.removeItem("filtro-status");
+    return s ?? "";
+  });
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);

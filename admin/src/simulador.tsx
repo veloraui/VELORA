@@ -9,7 +9,15 @@ import { somarDias } from "../worker/lib/regras";
 const CHAVE = "dia-simulado";
 const EVENTO = "dia-simulado-mudou";
 
-export type Config = { pagamentos: "simulado" | "mercadopago"; emails: "simulado" | "resend"; simulador: boolean; hoje: string };
+export type Regras = {
+  preco_centavos: number;
+  dias_teste: number;
+  dias_carencia: number;
+  dias_antecedencia: number;
+  dias_suspensa_ate_cancelar: number;
+  dias_retencao: number;
+};
+export type Config = { pagamentos: "simulado" | "mercadopago"; emails: "simulado" | "resend"; simulador: boolean; hoje: string; regras: Regras };
 
 export function lerDiaSimulado(hojeReal: string): string {
   const d = localStorage.getItem(CHAVE);
@@ -39,6 +47,7 @@ type Resumo = {
   emAtraso: number;
   suspensas: number;
   canceladas: number;
+  excluidas: number;
   cobrancasGeradas: number;
   cobrancasExpiradas: number;
   emails: number;
@@ -58,10 +67,10 @@ export function CartaoSimulador({ config, aoExpirar }: { config: Config; aoExpir
       // Roda dia a dia até o alvo, como o cron faria, para nenhum aviso ser pulado.
       let d = diaAtual < alvo ? somarDias(diaAtual, 1) : alvo;
       let ultimo: Resumo | null = null;
-      const total: Resumo = { dia: alvo, pagamentosConferidos: 0, emAtraso: 0, suspensas: 0, canceladas: 0, cobrancasGeradas: 0, cobrancasExpiradas: 0, emails: 0, erros: [] };
+      const total: Resumo = { dia: alvo, pagamentosConferidos: 0, emAtraso: 0, suspensas: 0, canceladas: 0, excluidas: 0, cobrancasGeradas: 0, cobrancasExpiradas: 0, emails: 0, erros: [] };
       for (let i = 0; i < 400; i++) {
         ultimo = await api<Resumo>("/simulador/rodar", { corpo: { dia: d } });
-        for (const k of ["emAtraso", "suspensas", "canceladas", "cobrancasGeradas", "cobrancasExpiradas", "emails"] as const) total[k] += ultimo[k];
+        for (const k of ["emAtraso", "suspensas", "canceladas", "excluidas", "cobrancasGeradas", "cobrancasExpiradas", "emails"] as const) total[k] += ultimo[k];
         total.erros.push(...ultimo.erros);
         gravarDia(d);
         if (d >= alvo) break;
@@ -84,6 +93,7 @@ export function CartaoSimulador({ config, aoExpirar }: { config: Config; aoExpir
         ["Em atraso", resumo.emAtraso],
         ["Suspensas", resumo.suspensas],
         ["Canceladas", resumo.canceladas],
+        ["Excluídas de vez", resumo.excluidas],
         ["Pix expirados", resumo.cobrancasExpiradas],
       ]
     : [];

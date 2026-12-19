@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
-import { Copy, CreditCard, Plus, QrCode } from "lucide-react";
-import { api, dataRecife, dia, ErroApi } from "../api";
+import { BadgeCheck, Copy, CreditCard, Plus, QrCode } from "lucide-react";
+import { api, dataRecife, dia, ErroApi, reais } from "../api";
 import { AreaTexto, Botao, BotaoSecundario, Erro, Janela, SeloStatus } from "../ui";
 import { useDiaSimulado, type Config } from "../simulador";
 
@@ -17,12 +17,12 @@ export type CobrancaFicha = {
   pix_copia_cola: string | null;
   pix_link: string | null;
   paga_em: string | null;
+  baixa_manual?: number;
   motivo: string | null;
 };
 
 const NOMES: Record<CobrancaFicha["status"], string> = { pendente: "Pendente", paga: "Paga", expirada: "Expirada", cancelada: "Cancelada" };
 const CORES: Record<CobrancaFicha["status"], string> = { pendente: "em_atraso", paga: "ativa", expirada: "cancelada", cancelada: "cancelada" };
-const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
 const mes = (competencia: string) => {
   const [a, m] = competencia.split("-");
   return new Date(Date.UTC(Number(a), Number(m) - 1, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -32,16 +32,19 @@ export function CartaoCobrancas({
   profissionalId,
   cobrancas,
   config,
+  bloqueada = false,
   aoMudar,
   aoExpirar,
 }: {
   profissionalId: string;
   cobrancas: CobrancaFicha[];
   config: Config | null;
+  bloqueada?: boolean;
   aoMudar: () => void;
   aoExpirar: () => void;
 }) {
   const [janela, setJanela] = useState(false);
+  const [marcar, setMarcar] = useState<CobrancaFicha | null>(null);
   const [pixAberto, setPixAberto] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const diaSimulado = useDiaSimulado(config);
@@ -69,14 +72,18 @@ export function CartaoCobrancas({
             {config.pagamentos === "simulado" ? "Pix simulado (teste)" : "Pix pelo Mercado Pago"}
           </span>
         )}
-        <BotaoSecundario disabled={temPendente} onClick={() => setJanela(true)} title={temPendente ? "Já existe um Pix pendente" : undefined}>
+        <BotaoSecundario
+          disabled={temPendente || bloqueada}
+          onClick={() => setJanela(true)}
+          title={temPendente ? "Já existe um Pix pendente" : undefined}
+        >
           <Plus className="w-4 h-4" /> Gerar cobrança manual
         </BotaoSecundario>
       </div>
       <Erro mensagem={erro} />
       {cobrancas.length === 0 ? (
         <p className="text-sm text-marinho/60">
-          Nenhuma cobrança ainda. O Pix é gerado sozinho 3 dias antes do vencimento e enviado por e-mail.
+          Nenhuma cobrança ainda. O Pix é gerado sozinho {config?.regras.dias_antecedencia ?? 3} dias antes do vencimento e enviado por e-mail.
         </p>
       ) : (
         <ul className="space-y-2">
@@ -86,6 +93,7 @@ export function CartaoCobrancas({
                 <span className="font-medium first-letter:uppercase">{mes(c.competencia)}</span>
                 <SeloStatus status={CORES[c.status]} nome={NOMES[c.status]} />
                 {c.tipo === "manual" && <span className="text-xs text-marinho/50">manual</span>}
+                {c.baixa_manual === 1 && <span className="text-xs text-marinho/50">marcada como paga</span>}
                 <span className="ml-auto font-semibold">{reais(c.valor_centavos)}</span>
               </div>
               <p className="text-xs text-marinho/60 mt-1">
@@ -102,6 +110,9 @@ export function CartaoCobrancas({
                   <BotaoSecundario onClick={() => navigator.clipboard?.writeText(c.pix_copia_cola!)} className="!py-1.5">
                     <Copy className="w-4 h-4" /> Copiar copia e cola
                   </BotaoSecundario>
+                  <BotaoSecundario onClick={() => setMarcar(c)} className="!py-1.5">
+                    <BadgeCheck className="w-4 h-4" /> Marcar como pago
+                  </BotaoSecundario>
                   {config?.simulador && c.gateway === "simulado" && (
                     <button
                       onClick={() => simularPagamento(c.id)}
@@ -117,8 +128,21 @@ export function CartaoCobrancas({
           ))}
         </ul>
       )}
+      {marcar && (
+        <JanelaMarcarPaga
+          cobranca={marcar}
+          dia={diaSimulado}
+          aoFechar={() => setMarcar(null)}
+          aoConcluir={() => {
+            setMarcar(null);
+            aoMudar();
+          }}
+          aoExpirar={aoExpirar}
+        />
+      )}
       {janela && (
         <JanelaCobrancaManual
+          regras={config?.regras}
           profissionalId={profissionalId}
           dia={diaSimulado}
           aoFechar={() => setJanela(false)}
@@ -155,12 +179,14 @@ function Pix({ copiaCola, link, simulado }: { copiaCola: string; link: string | 
 }
 
 function JanelaCobrancaManual({
+  regras,
   profissionalId,
   dia: diaSimulado,
   aoFechar,
   aoConcluir,
   aoExpirar,
 }: {
+  regras?: Config["regras"];
   profissionalId: string;
   dia: string | null;
   aoFechar: () => void;
@@ -189,7 +215,7 @@ function JanelaCobrancaManual({
   return (
     <Janela titulo="Gerar cobrança manual" aoFechar={aoFechar}>
       <p className="text-sm text-marinho/75 mb-4">
-        Gera um Pix de R$ 69,90 que vence hoje e vale pelos 5 dias da carência, e manda por e-mail para ela. Serve, por exemplo,
+        Gera um Pix de {reais(regras?.preco_centavos ?? 6990)} que vence hoje e vale pelos {regras?.dias_carencia ?? 5} dias da carência, e manda por e-mail para ela. Serve, por exemplo,
         para reativar uma conta suspensa: assim que ela pagar, a conta volta a ficar Ativa.
       </p>
       <form onSubmit={gerar}>
@@ -209,6 +235,68 @@ function JanelaCobrancaManual({
           </BotaoSecundario>
           <div className="flex-1">
             <Botao disabled={enviando || motivo.trim().length < 3}>{enviando ? "Gerando…" : "Gerar Pix"}</Botao>
+          </div>
+        </div>
+      </form>
+    </Janela>
+  );
+}
+
+function JanelaMarcarPaga({
+  cobranca,
+  dia: diaSimulado,
+  aoFechar,
+  aoConcluir,
+  aoExpirar,
+}: {
+  cobranca: CobrancaFicha;
+  dia: string | null;
+  aoFechar: () => void;
+  aoConcluir: () => void;
+  aoExpirar: () => void;
+}) {
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function confirmar(e: FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    setErro(null);
+    try {
+      await api(`/cobrancas/${encodeURIComponent(cobranca.id)}/marcar-paga`, { corpo: { motivo, dia: diaSimulado } });
+      aoConcluir();
+    } catch (e) {
+      if (e instanceof ErroApi && e.status === 401) return aoExpirar();
+      setErro((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Janela titulo="Marcar como pago" aoFechar={aoFechar}>
+      <p className="text-sm text-marinho/75 mb-4">
+        Para um pagamento de {reais(cobranca.valor_centavos)} recebido fora do sistema, como um Pix direto na conta. A conta fica Ativa, ela
+        recebe o recibo por e-mail e o motivo fica na auditoria.
+      </p>
+      <form onSubmit={confirmar}>
+        <Erro mensagem={erro} />
+        <AreaTexto
+          rotulo="Motivo"
+          rows={2}
+          required
+          autoFocus
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Ex.: Pix direto na conta, conferido por Ana"
+        />
+        <div className="flex gap-3">
+          <BotaoSecundario onClick={aoFechar} className="flex-1">
+            Cancelar
+          </BotaoSecundario>
+          <div className="flex-1">
+            <Botao disabled={enviando || motivo.trim().length < 3}>{enviando ? "Salvando…" : "Marcar como pago"}</Botao>
           </div>
         </div>
       </form>

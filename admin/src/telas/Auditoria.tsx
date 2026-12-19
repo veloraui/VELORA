@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { api, dataRecife, ErroApi, type ItemAuditoria } from "../api";
 
 export const NOMES_ACOES: Record<string, string> = {
@@ -18,11 +18,23 @@ export const NOMES_ACOES: Record<string, string> = {
   pagamento_confirmado: "Pagamento confirmado",
   status_automatico: "Status mudou (automático)",
   automacoes_rodadas: "Automações diárias rodaram",
+  conta_excluida: "Conta excluída de vez",
+  configuracoes_alteradas: "Configurações alteradas",
+  senha_trocada: "Senha do admin trocada",
+  dois_fatores_refeito: "2FA refeito",
+  codigos_recuperacao_novos: "Novos códigos de recuperação",
+  teste_estendido: "Teste estendido",
+  cortesia_dada: "Cortesia dada",
+  pagamento_marcado: "Marcado como pago",
+  cancelamento_agendado: "Cancelamento agendado",
+  cancelamento_desfeito: "Cancelamento desfeito",
 };
 
 export function corAcao(acao: string): string {
-  if (acao === "login_bloqueado" || acao === "profissional_suspensa") return "bg-red-500";
-  if (acao === "pagamento_confirmado") return "bg-emerald-500";
+  if (["login_bloqueado", "profissional_suspensa", "conta_excluida", "cancelamento_agendado"].includes(acao)) return "bg-red-500";
+  if (acao === "pagamento_confirmado" || acao === "pagamento_marcado") return "bg-emerald-500";
+  if (["configuracoes_alteradas", "senha_trocada", "dois_fatores_refeito", "codigos_recuperacao_novos"].includes(acao)) return "bg-violet-500";
+  if (["teste_estendido", "cortesia_dada", "cancelamento_desfeito"].includes(acao)) return "bg-dourado";
   if (acao === "status_automatico" || acao === "automacoes_rodadas" || acao === "cobranca_gerada") return "bg-sky-500";
   if (acao.startsWith("profissional_") || acao === "anotacao_criada") return "bg-dourado";
   if (acao === "login_falhou") return "bg-amber-500";
@@ -43,19 +55,27 @@ function aparelhoCurto(ua: string | null): string {
 export function Auditoria({ aoExpirar }: { aoExpirar: () => void }) {
   const [pagina, setPagina] = useState(1);
   const [acao, setAcao] = useState("");
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     const q = new URLSearchParams({ pagina: String(pagina) });
     if (acao) q.set("acao", acao);
+    if (de) q.set("de", de);
+    if (ate) q.set("ate", ate);
     api<Resposta>(`/auditoria?${q}`)
       .then((d) => {
         setDados(d);
         setErro(null);
       })
       .catch((e) => (e instanceof ErroApi && e.status === 401 ? aoExpirar() : setErro(e.message)));
-  }, [pagina, acao, aoExpirar]);
+  }, [pagina, acao, de, ate, aoExpirar]);
+  const filtrosCsv = new URLSearchParams();
+  if (acao) filtrosCsv.set("acao", acao);
+  if (de) filtrosCsv.set("de", de);
+  if (ate) filtrosCsv.set("ate", ate);
 
   const paginas = dados ? Math.max(1, Math.ceil(dados.total / dados.porPagina)) : 1;
 
@@ -69,6 +89,28 @@ export function Auditoria({ aoExpirar }: { aoExpirar: () => void }) {
             {dados ? ` ${dados.total} ${dados.total === 1 ? "registro" : "registros"}.` : ""}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="date"
+          aria-label="De"
+          value={de}
+          onChange={(e) => {
+            setDe(e.target.value);
+            setPagina(1);
+          }}
+          className="vidro rounded-full px-4 py-2 text-sm outline-none"
+        />
+        <span className="text-sm text-marinho/50">até</span>
+        <input
+          type="date"
+          aria-label="Até"
+          value={ate}
+          onChange={(e) => {
+            setAte(e.target.value);
+            setPagina(1);
+          }}
+          className="vidro rounded-full px-4 py-2 text-sm outline-none"
+        />
         <select
           value={acao}
           onChange={(e) => {
@@ -84,6 +126,10 @@ export function Auditoria({ aoExpirar }: { aoExpirar: () => void }) {
             </option>
           ))}
         </select>
+        <a href={`/api/auditoria.csv?${filtrosCsv}`} className="vidro inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium hover:bg-white">
+          <Download className="w-4 h-4" /> CSV
+        </a>
+        </div>
       </div>
 
       <section className="vidro rounded-3xl p-2 sm:p-3">
