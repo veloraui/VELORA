@@ -142,6 +142,7 @@ Antes de usar com dinheiro de verdade, vale testar com as credenciais de teste d
 | 6º dia depois do vencimento | Suspensa, Pix expira | "Conta suspensa" |
 | 30 dias suspensa | Cancelada, dados guardados por 120 dias | — |
 | Pagamento confirmado | Ativa na hora, próximo vencimento um mês depois, no dia âncora | Recibo |
+| Suspensa ou cancelada que volta pagando | Ativa na hora, e o dia do pagamento vira o novo dia de vencimento | Recibo |
 | Todo dia | Confere no Mercado Pago os Pix pendentes, caso um aviso tenha se perdido | — |
 
 - As automações rodam às 08:00 de Recife (Cron Trigger) e podem rodar de novo sem duplicar Pix nem e-mails.

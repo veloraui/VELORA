@@ -57,7 +57,7 @@ nail designers e outros). Cada profissional aluga o app, que fica com a marca de
 | Reativação | Imediata ao pagar (confirmação automática do Mercado Pago) |
 | Cadastro | Pela própria profissional no site **e** pelos sócios no admin |
 | Fim do teste sem pagamento | Entra na carência de 5 dias, como qualquer vencimento |
-| Conta suspensa | Não gera novas cobranças. Volta pagando **uma** mensalidade |
+| Conta suspensa | Não gera novas cobranças. Volta pagando **uma** mensalidade, e o dia do pagamento vira o novo dia de vencimento |
 | Suspensa → Cancelada | Após **30 dias** suspensa |
 | Cancelamento a pedido | A profissional pode pedir. Usa até o fim do período já pago e depois a conta é cancelada |
 | Volta após cancelar | Possível nos 120 dias de retenção, pagando uma mensalidade |
