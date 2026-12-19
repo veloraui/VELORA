@@ -16,8 +16,12 @@ import {
 import { api, dataRecife, ErroApi } from "../api";
 import { Anel } from "../ui";
 import { Auditoria, corAcao, NOMES_ACOES } from "./Auditoria";
+import { ListaProfissionais } from "./Profissionais";
+import { NovaProfissional } from "./NovaProfissional";
+import { Ficha } from "./Ficha";
+import { ir, useRota } from "../rota";
 
-type Aba = "inicio" | "auditoria";
+type Aba = "inicio" | "profissionais" | "auditoria";
 type Eu = { email: string; emailAccess: string | null; codigosRecuperacaoRestantes: number };
 type Resumo = {
   entradas: number;
@@ -30,14 +34,15 @@ type Icone = ComponentType<{ className?: string; strokeWidth?: number }>;
 
 const MENU: { id: Aba | null; rotulo: string; icone: Icone }[] = [
   { id: "inicio", rotulo: "Início", icone: LayoutDashboard },
-  { id: null, rotulo: "Profissionais", icone: Users },
+  { id: "profissionais", rotulo: "Profissionais", icone: Users },
   { id: null, rotulo: "Financeiro", icone: Wallet },
   { id: "auditoria", rotulo: "Auditoria", icone: ScrollText },
   { id: null, rotulo: "Configurações", icone: Settings },
 ];
 
 export function Painel({ aoSair }: { aoSair: () => void }) {
-  const [aba, setAba] = useState<Aba>("inicio");
+  const rota = useRota();
+  const aba = (["inicio", "profissionais", "auditoria"].includes(rota[0]) ? rota[0] : "inicio") as Aba;
   const [menuAberto, setMenuAberto] = useState(false);
   const [eu, setEu] = useState<Eu | null>(null);
   const [aviso] = useState(() => sessionStorage.getItem("aviso"));
@@ -86,7 +91,7 @@ export function Painel({ aoSair }: { aoSair: () => void }) {
                 key={rotulo}
                 disabled={!id}
                 onClick={() => {
-                  if (id) setAba(id);
+                  if (id) ir(id);
                   setMenuAberto(false);
                 }}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
@@ -126,11 +131,16 @@ export function Painel({ aoSair }: { aoSair: () => void }) {
             Configurações.
           </p>
         )}
-        {aba === "inicio" ? (
-          <Inicio eu={eu} aoExpirar={aoSair} irParaAuditoria={() => setAba("auditoria")} />
-        ) : (
-          <Auditoria aoExpirar={aoSair} />
-        )}
+        {aba === "inicio" && <Inicio eu={eu} aoExpirar={aoSair} irParaAuditoria={() => ir("auditoria")} />}
+        {aba === "auditoria" && <Auditoria aoExpirar={aoSair} />}
+        {aba === "profissionais" &&
+          (rota[1] === "novo" ? (
+            <NovaProfissional aoExpirar={aoSair} />
+          ) : rota[1] ? (
+            <Ficha key={rota[1]} id={rota[1]} aoExpirar={aoSair} />
+          ) : (
+            <ListaProfissionais aoExpirar={aoSair} />
+          ))}
       </main>
     </div>
   );
@@ -149,7 +159,6 @@ const hoje = () =>
   );
 
 const PROXIMAS_FASES = [
-  "Profissionais: cadastro, lista e ficha",
   "Cobrança Pix pelo Mercado Pago",
   "Dashboard, financeiro e configurações",
   "Ver como a profissional",
@@ -164,7 +173,7 @@ function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: 
       .catch((e) => e instanceof ErroApi && e.status === 401 && aoExpirar());
   }, [aoExpirar]);
 
-  const fasesProntas = 1;
+  const fasesProntas = 2;
   const numeros: { rotulo: string; valor: number | string; detalhe: string; icone: Icone; destaque?: boolean }[] = [
     { rotulo: "Entradas", valor: resumo?.entradas ?? "–", detalhe: "últimos 7 dias", icone: LogIn },
     { rotulo: "Tentativas erradas", valor: resumo?.erros ?? "–", detalhe: "últimos 7 dias", icone: Activity },
@@ -200,7 +209,7 @@ function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: 
         <section className="vidro-marinho rounded-3xl p-6 sm:p-7 xl:col-span-2 flex flex-col sm:flex-row gap-6 items-start sm:items-center">
           <div className="flex-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amarelo mb-4">
-              <ShieldCheck className="w-3.5 h-3.5" /> Fase 1 · Base
+              <ShieldCheck className="w-3.5 h-3.5" /> Fases 1 e 2 prontas
             </span>
             <h2 className="font-titulo text-3xl sm:text-4xl font-semibold leading-tight mb-2">
               O painel está <em className="text-amarelo">protegido</em>
@@ -263,10 +272,10 @@ function Inicio({ eu, aoExpirar, irParaAuditoria }: { eu: Eu | null; aoExpirar: 
 
       <section className="vidro rounded-3xl p-5">
         <h3 className="font-semibold mb-3">Próximas fases</h3>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4 text-sm">
+        <div className="grid gap-2 sm:grid-cols-3 text-sm">
           {PROXIMAS_FASES.map((f, i) => (
             <div key={f} className="rounded-xl bg-white/60 px-3 py-2.5 flex gap-2">
-              <span className="font-semibold text-dourado-escuro">{i + 2}</span>
+              <span className="font-semibold text-dourado-escuro">{i + 3}</span>
               <span className="text-marinho/75">{f}</span>
             </div>
           ))}

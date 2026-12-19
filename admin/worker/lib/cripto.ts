@@ -210,3 +210,18 @@ export function gerarCodigosRecuperacao(qtd = 10): string[] {
   }
   return codigos;
 }
+
+// ---------- Hash do CPF (regra de um teste por CPF) ----------
+
+/**
+ * HMAC-SHA256 do CPF com a CHAVE_CRIPTO. Um SHA-256 simples seria fácil de reverter
+ * (há só 1 bilhão de CPFs possíveis); com a chave secreta, o hash sozinho não revela o CPF.
+ * Atenção: trocar a CHAVE_CRIPTO faz o sistema "esquecer" quem já usou o teste.
+ */
+export async function hashCpf(cpf: string, chaveBase64: string): Promise<string> {
+  const chave = await crypto.subtle.importKey("raw", deBase64(chaveBase64), { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+  ]);
+  const h = new Uint8Array(await crypto.subtle.sign("HMAC", chave, enc.encode(`cpf:${cpf}`)));
+  return [...h].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
