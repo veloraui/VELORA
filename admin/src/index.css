@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Identidade Vélora (brand/README.md) */
+@theme {
+  --color-marinho: #0b1f3a;
+  --color-dourado: #c9a227;
+  --color-dourado-escuro: #8a6d12;
+  --color-amarelo: #f5c518;
+  --color-marfim: #f7f4ec;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: "Cormorant Garamond", ui-serif, Georgia, serif;
+}
+
+body {
+  @apply bg-marfim text-marinho font-sans antialiased;
+}

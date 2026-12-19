@@ -1,0 +1,31 @@
+{
+  // Painel admin do Vélora: API (Hono) e telas (React) no mesmo Worker.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "velora-admin",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "velora-admin",
+      // Troque pelo ID real ao criar o banco na Cloudflare (npx wrangler d1 create velora-admin).
+      // Para testar no computador, não precisa mexer.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Em produção o painel exige o Cloudflare Access. No computador, o arquivo .dev.vars troca para "local".
+    "AMBIENTE": "producao",
+    // Preencher antes de publicar: domínio da equipe no Zero Trust e o AUD da aplicação do Access.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,109 @@
+# Painel admin Vélora
+
+Fase 1 (Base) do [plano do painel admin](../docs/painel-admin.md): login único com senha e 2FA, sessão protegida, auditoria e Cloudflare Access em produção.
+
+- **Telas:** React + TypeScript + Tailwind (Vite), em `src/`
+- **API:** Hono no Cloudflare Workers, em `worker/`
+- **Banco:** Cloudflare D1, com as tabelas em `migrations/`
+
+## Testar no Mac
+
+Você precisa do **Node.js 20 ou mais novo**. Para conferir, abra o Terminal e digite `node -v`. Se não tiver, baixe a versão LTS em [nodejs.org](https://nodejs.org) e instale.
+
+### Na primeira vez
+
+No Terminal, um comando por vez:
+
+```bash
+git clone https://github.com/veloraui/velora.git
+cd velora/admin
+npm install
+cp .dev.vars.example .dev.vars
+npm run db:migrar
+```
+
+- `npm install` baixa as dependências (leva um ou dois minutos).
+- `cp .dev.vars.example .dev.vars` cria as configurações locais: modo de teste e uma chave só para o seu computador.
+- `npm run db:migrar` cria o banco D1 local, dentro da pasta `.wrangler/`. Nada vai para a Cloudflare.
+
+### Para rodar
+
+```bash
+npm run dev
+```
+
+Abra **http://localhost:8787** no navegador. Para parar, volte ao Terminal e aperte `Ctrl + C`.
+
+Uma faixa amarela no topo avisa que é o modo de teste local, em que o Cloudflare Access fica desligado.
+
+### O que testar
+
+1. **Primeiro acesso:** informe um e-mail e uma senha com pelo menos 12 caracteres (misture maiúsculas, minúsculas, números ou símbolos).
+2. **2FA:** leia o QR Code com um app autenticador no celular (Google Authenticator, Microsoft Authenticator, 1Password…) e digite o código de 6 dígitos.
+3. **Códigos de recuperação:** guarde os 10 códigos. Cada um entra uma vez, no lugar do código do celular.
+4. **Sair e entrar de novo** com e-mail, senha e código do app.
+5. **Errar 5 vezes seguidas:** o login fica bloqueado por 15 minutos.
+6. **Auditoria:** a aba mostra cada entrada, saída, erro e bloqueio, com data no horário de Recife, IP e aparelho.
+
+### Recomeçar do zero
+
+Para apagar o banco local e fazer o primeiro acesso de novo:
+
+```bash
+rm -rf .wrangler
+npm run db:migrar
+```
+
+### Ao puxar uma versão nova do código
+
+```bash
+git pull
+npm install
+npm run db:migrar
+npm run dev
+```
+
+### Mexendo nas telas
+
+`npm run dev` gera as telas uma vez e depois sobe o servidor. Se for mudar as telas e quiser ver na hora, use dois Terminais:
+
+- no primeiro, `npm run dev`;
+- no segundo, `npm run dev:telas`, e abra **http://localhost:5173**.
+
+## Outros comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `npm test` | Roda os testes de senha, 2FA, cifra e códigos de recuperação |
+| `npm run typecheck` | Confere os tipos do TypeScript |
+| `npm run build` | Gera as telas em `dist/` |
+
+## Segurança, como foi feito
+
+| Item | Como |
+| --- | --- |
+| Senha | PBKDF2-SHA256 com 100.000 iterações (o máximo do Workers) e sal aleatório |
+| 2FA | TOTP padrão (6 dígitos, 30 s), aceita 30 s de diferença no relógio e não aceita o mesmo código duas vezes |
+| Segredo do 2FA | Guardado cifrado com AES-GCM, usando a chave `CHAVE_CRIPTO` |
+| Códigos de recuperação | 10, guardados só como hash, cada um vale uma vez |
+| Sessão | Cookie `HttpOnly`, `Secure`, `SameSite=Strict` e prefixo `__Host-` (preso a `admin.veloraui.com.br`). Dura 8 horas ou 30 minutos sem uso. O banco guarda só o hash do token |
+| Força bruta | 5 erros seguidos bloqueiam o login por 15 minutos |
+| CSRF | Toda gravação precisa vir da mesma origem do painel |
+| Cloudflare Access | Em produção, a API confere o token do Access em cada chamada e recusa sem ele |
+| Auditoria | Só aceita inclusões: gatilhos no banco impedem alterar ou apagar |
+
+## Publicar na Cloudflare (mais tarde)
+
+Ainda não foi feito. Os passos, quando chegar a hora:
+
+1. `npx wrangler login`
+2. `npx wrangler d1 create velora-admin` e copiar o `database_id` para o `wrangler.jsonc`
+3. `npm run db:migrar:producao`
+4. Gerar a chave com `openssl rand -base64 32` e gravar com `npx wrangler secret put CHAVE_CRIPTO`
+5. No Zero Trust, criar a aplicação do Access para `admin.veloraui.com.br`, liberando só o e-mail da empresa. Preencher `ACCESS_TEAM_DOMAIN` (ex.: `velora.cloudflareaccess.com`) e `ACCESS_AUD` no `wrangler.jsonc`
+6. `npm run deploy` e apontar o domínio `admin.veloraui.com.br` para o Worker
+
+## Fica para as próximas fases
+
+- Avisar os sócios por e-mail quando o login for bloqueado (depende do envio de e-mails, na Fase 3).
+- Trocar a senha, refazer o 2FA e gerar novos códigos de recuperação (tela de Configurações, Fase 4).
