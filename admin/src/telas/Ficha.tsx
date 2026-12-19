@@ -9,6 +9,7 @@ import {
   Eye,
   Gift,
   IdCard,
+  KeyRound,
   Mail,
   Pencil,
   Phone,
@@ -43,14 +44,15 @@ type Profissional = {
 };
 type Historico = { id: number; de: Status | null; para: Status; quando: string; origem: string; motivo: string | null };
 type Anotacao = { id: number; texto: string; autor: string | null; quando: string };
-type Resposta = { profissional: Profissional; historico: Historico[]; anotacoes: Anotacao[]; cobrancas: CobrancaFicha[] };
+type Acesso = { temSenha: boolean; temGoogle: boolean; ultimoAcesso: string | null };
+type Resposta = { profissional: Profissional; acesso: Acesso; historico: Historico[]; anotacoes: Anotacao[]; cobrancas: CobrancaFicha[] };
 
-const ORIGENS: Record<string, string> = { socio: "pelos sócios", automatico: "automático", webhook: "pagamento" };
+const ORIGENS: Record<string, string> = { socio: "pelos sócios", automatico: "automático", webhook: "pagamento", profissional: "pela profissional" };
 
 export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | null; aoExpirar: () => void }) {
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | AcaoFicha | null>(null);
+  const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | "senha" | AcaoFicha | null>(null);
 
   const carregar = useCallback(() => {
     api<Resposta>(`/profissionais/${encodeURIComponent(id)}`)
@@ -115,6 +117,11 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
           <BotaoSecundario onClick={() => setJanela("editar")}>
             <Pencil className="w-4 h-4" /> Editar
           </BotaoSecundario>
+          {p.status !== "cancelada" && (
+            <BotaoSecundario onClick={() => setJanela("senha")}>
+              <KeyRound className="w-4 h-4" /> {dados.acesso.temSenha ? "Enviar redefinição de senha" : "Enviar link para criar senha"}
+            </BotaoSecundario>
+          )}
           {p.status === "suspensa" ? (
             <BotaoSecundario onClick={() => setJanela("reativar")} className="!border-emerald-300 !text-emerald-800">
               <RotateCcw className="w-4 h-4" /> Reativar
@@ -169,6 +176,10 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
                   )}
                 </Linha>
                 <Linha icone={<IdCard className="w-4 h-4" />} rotulo="CPF">{formatarCpf(p.cpf)}</Linha>
+                <Linha icone={<KeyRound className="w-4 h-4" />} rotulo="Acesso ao app">
+                  {[dados.acesso.temSenha && "senha", dados.acesso.temGoogle && "Google"].filter(Boolean).join(" e ") || "ainda sem senha"}
+                  {dados.acesso.ultimoAcesso ? ` · último acesso ${dataRecife(dados.acesso.ultimoAcesso).slice(0, 17)}` : " · nunca entrou"}
+                </Linha>
                 <Linha icone={<ExternalLink className="w-4 h-4" />} rotulo="Página">
                   <a href={`https://${p.slug}.veloraui.com.br`} target="_blank" rel="noreferrer" className="hover:underline">
                     {p.slug}.veloraui.com.br
@@ -239,6 +250,7 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
         </section>
       </div>
 
+      {janela === "senha" && <JanelaSenha p={p} criar={!dados.acesso.temSenha} aoFechar={fechar} aoExpirar={aoExpirar} />}
       {janela === "editar" && <JanelaEditar p={p} aoFechar={fechar} aoConcluir={concluir} aoExpirar={aoExpirar} />}
       {(janela === "suspender" || janela === "reativar") && (
         <JanelaMotivo acao={janela} p={p} aoFechar={fechar} aoConcluir={concluir} aoExpirar={aoExpirar} />
@@ -519,6 +531,61 @@ function JanelaAcao({
           </div>
         </div>
       </form>
+    </Janela>
+  );
+}
+
+function JanelaSenha({ p, criar, aoFechar, aoExpirar }: { p: Profissional; criar: boolean; aoFechar: () => void; aoExpirar: () => void }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [feito, setFeito] = useState<{ para: string; link: string | null } | null>(null);
+
+  async function enviar() {
+    setEnviando(true);
+    setErro(null);
+    try {
+      setFeito(await api<{ para: string; link: string | null }>(`/profissionais/${encodeURIComponent(p.id)}/redefinir-senha`, { corpo: {} }));
+    } catch (e) {
+      if (e instanceof ErroApi && e.status === 401) return aoExpirar();
+      setErro((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Janela titulo={criar ? "Link para criar senha" : "Redefinir senha"} aoFechar={aoFechar}>
+      {feito ? (
+        <>
+          <p className="text-sm text-marinho/75 mb-4">
+            Pronto. O link foi para <strong>{feito.para}</strong> e vale por 2 dias, uma vez só.
+          </p>
+          {feito.link && (
+            <p className="text-sm mb-4 rounded-xl bg-amarelo/20 border border-amarelo/60 px-3 py-2 break-all">
+              Teste local: <a href={feito.link} target="_blank" rel="noreferrer" className="underline">abrir o link no app</a>
+            </p>
+          )}
+          <Botao onClick={aoFechar}>Fechar</Botao>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-marinho/75 mb-4">
+            Ela recebe em <strong>{p.email}</strong> um link para {criar ? "criar a senha do app" : "escolher uma senha nova"}. A senha atual
+            continua valendo até ela usar o link. O envio fica na auditoria.
+          </p>
+          <Erro mensagem={erro} />
+          <div className="flex gap-3">
+            <BotaoSecundario onClick={aoFechar} className="flex-1">
+              Cancelar
+            </BotaoSecundario>
+            <div className="flex-1">
+              <Botao onClick={enviar} disabled={enviando}>
+                {enviando ? "Enviando…" : "Enviar link"}
+              </Botao>
+            </div>
+          </div>
+        </>
+      )}
     </Janela>
   );
 }

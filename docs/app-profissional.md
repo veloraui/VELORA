@@ -1,0 +1,32 @@
+# Plano do app da profissional Vélora
+
+Atualizado em 19/12/2026. Fase atual: **Fase A pronta**, código em [`app/`](../app/README.md).
+
+O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pensado primeiro para o celular e instalável como PWA. Usa a mesma tecnologia, o mesmo visual e o **mesmo banco** do painel admin.
+
+## Fases
+
+| Fase | O que entra |
+| --- | --- |
+| **A. Conta e assinatura** | Cadastro com teste grátis (um por CPF), WhatsApp obrigatório, login com e-mail e senha ou Google, esqueci a senha, Minha assinatura (Pix, pagamentos, cancelamento), Meus dados |
+| B. Agenda | Serviços (nome, duração, preço), horários de atendimento com folgas e pausas, clientes, agenda do dia e da semana |
+| C. Minha página | Logo, cores e endereço `<slug>.veloraui.com.br`, e a página pública onde a cliente final agenda sozinha |
+| D. Pesquisas e contatos | Pesquisa de satisfação depois do atendimento e lista de contatos |
+| E. Ver como e PWA | "Ver como a profissional" (Fase 5 do admin) e instalação no celular |
+
+O Pix das clientes para a profissional (Mercado Pago da própria profissional) fica para a etapa de pagamentos.
+
+## Decisões (19/12/2026)
+
+- Login também com a conta Google. O WhatsApp é **sempre** obrigatório: no cadastro, ao entrar pelo Google e para contas antigas sem ele (o app pede antes de continuar). O cadastro pelo admin também passou a exigir.
+- Entrar com Google num e-mail que já tem conta liga as duas (o Google confirma o e-mail).
+- Conta **Em atraso** usa o app normalmente, com uma faixa de aviso. Conta **Suspensa** ou **Cancelada** (nos 120 dias) só vê a tela de assinatura, para pagar e voltar. **\[SUPOSIÇÃO\]**
+- CPF que já usou o teste pode criar conta sem teste, pagando a primeira mensalidade na hora (igual ao admin).
+- O endereço da página é criado a partir do nome e pode ser trocado na Fase C.
+- Ela mesma gera o Pix nos 7 dias antes do vencimento, ou a qualquer momento se estiver em atraso, suspensa ou cancelada. **\[SUPOSIÇÃO\]**
+- Senha do app: 8 caracteres ou mais, com letras e números. Sessão de 30 dias. **\[SUPOSIÇÃO\]**
+
+## Pendências
+
+- [ ] Termos de Uso e Política de Privacidade (o cadastro já pede o aceite, mas ainda sem os textos)
+- [ ] Chaves do Google Cloud para o login com Google de verdade

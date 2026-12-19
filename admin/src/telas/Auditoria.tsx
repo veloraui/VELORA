@@ -28,6 +28,8 @@ export const NOMES_ACOES: Record<string, string> = {
   pagamento_marcado: "Marcado como pago",
   cancelamento_agendado: "Cancelamento agendado",
   cancelamento_desfeito: "Cancelamento desfeito",
+  redefinicao_senha_enviada: "Link de senha enviado",
+  senha_redefinida: "Profissional trocou a senha",
 };
 
 export function corAcao(acao: string): string {

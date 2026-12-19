@@ -226,9 +226,11 @@ export async function excluirDados(env: Env, profissionalId: string, agoraIso: s
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE profissionais SET nome = 'Conta excluída', email = ?, cpf = ?, telefone = NULL, slug = ?,
-         excluida_em = ?, atualizada_em = ? WHERE id = ? AND excluida_em IS NULL`,
+         senha_hash = NULL, google_sub = NULL, excluida_em = ?, atualizada_em = ? WHERE id = ? AND excluida_em IS NULL`,
     ).bind(`excluida-${profissionalId}@excluida.invalid`, `excluida-${profissionalId}`, `excluida-${curto}-${profissionalId.slice(-4)}`, agoraIso, agoraIso, profissionalId),
     env.DB.prepare(`DELETE FROM anotacoes WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM sessoes_profissional WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM redefinicoes_senha WHERE profissional_id = ?`).bind(profissionalId),
     env.DB.prepare(`DELETE FROM emails WHERE profissional_id = ?`).bind(profissionalId),
     env.DB.prepare(`UPDATE historico_status SET motivo = NULL WHERE profissional_id = ? AND origem = 'socio'`).bind(profissionalId),
     env.DB.prepare(

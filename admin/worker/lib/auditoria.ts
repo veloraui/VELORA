@@ -26,7 +26,9 @@ export type Acao =
   | "cortesia_dada"
   | "pagamento_marcado"
   | "cancelamento_agendado"
-  | "cancelamento_desfeito";
+  | "cancelamento_desfeito"
+  | "redefinicao_senha_enviada"
+  | "senha_redefinida";
 
 type Detalhes = {
   email?: string | null;

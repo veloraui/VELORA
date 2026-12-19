@@ -35,6 +35,11 @@ export function telefoneValido(tel: string): boolean {
   return d.length === 0 || d.length === 10 || d.length === 11;
 }
 
+/** WhatsApp: celular brasileiro com DDD, 11 dígitos começando o número por 9. Obrigatório no app. */
+export function whatsappValido(tel: string): boolean {
+  return /^[1-9][1-9]9\d{8}$/.test(somenteDigitos(tel));
+}
+
 // ---------- Slug (endereço <slug>.veloraui.com.br) ----------
 
 export const SLUGS_RESERVADOS = new Set([

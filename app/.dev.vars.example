@@ -1,0 +1,10 @@
+# Copie este arquivo para .dev.vars (cp .dev.vars.example .dev.vars). Vale só no seu computador.
+AMBIENTE=local
+# Precisa ser a MESMA chave do admin/.dev.vars (o CPF é guardado com ela para a regra de um teste por CPF).
+CHAVE_CRIPTO=10o0TbD+KIFYbWb6qbxFdaF7NhGzgEWbf5DZ5fG1KXM=
+# Pix, e-mails e login com Google de mentira: nada sai do seu computador.
+PAGAMENTOS=simulado
+EMAILS=simulado
+# Para testar o Google de verdade, preencha as duas linhas abaixo (veja o README).
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=

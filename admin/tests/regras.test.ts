@@ -8,6 +8,7 @@ import {
   somarDias,
   somarMeses,
   telefoneValido,
+  whatsappValido,
 } from "../worker/lib/regras";
 import { hashCpf } from "../worker/lib/cripto";
 
@@ -36,6 +37,14 @@ describe("telefone", () => {
     expect(telefoneValido("(81) 3333-4444")).toBe(true);
     expect(telefoneValido("(81) 99999-8888")).toBe(true);
     expect(telefoneValido("99999-8888")).toBe(false);
+  });
+  it("WhatsApp precisa ser celular com DDD", () => {
+    expect(whatsappValido("(81) 99999-8888")).toBe(true);
+    expect(whatsappValido("81999998888")).toBe(true);
+    expect(whatsappValido("(81) 3333-4444")).toBe(false);
+    expect(whatsappValido("(81) 89999-8888")).toBe(false);
+    expect(whatsappValido("(01) 99999-8888")).toBe(false);
+    expect(whatsappValido("")).toBe(false);
   });
 });
 

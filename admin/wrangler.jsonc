@@ -31,6 +31,8 @@
     "EMAILS": "resend",
     // Endereço público do painel, usado no aviso de pagamento (webhook) do Mercado Pago.
     "URL_PUBLICA": "https://admin.veloraui.com.br",
+    // Endereço do app da profissional, usado nos links de criar ou redefinir senha.
+    "URL_APP": "https://app.veloraui.com.br",
     "EMAIL_REMETENTE": "Vélora <nao-responda@veloraui.com.br>"
   },
   // Automações diárias às 08:00 de Recife (11:00 UTC).

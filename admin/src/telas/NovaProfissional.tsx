@@ -55,8 +55,9 @@ export function CamposDados({
       <div className="grid sm:grid-cols-2 gap-x-4">
         <Campo rotulo="E-mail" type="email" required autoComplete="off" value={dados.email} onChange={(e) => mudar({ ...dados, email: e.target.value })} />
         <Campo
-          rotulo="WhatsApp (opcional)"
+          rotulo="WhatsApp"
           inputMode="tel"
+          required
           autoComplete="off"
           placeholder="(81) 99999-9999"
           value={dados.telefone}

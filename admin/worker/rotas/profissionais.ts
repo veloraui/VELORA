@@ -4,6 +4,7 @@ import type { AppEnv } from "../env";
 import { registrar } from "../lib/auditoria";
 import { lerConfig } from "../lib/config";
 import { hashCpf } from "../lib/cripto";
+import { enviarRedefinicao } from "../lib/redefinicao";
 import {
   cpfValido,
   datasIniciais,
@@ -15,7 +16,7 @@ import {
   slugDe,
   somenteDigitos,
   STATUS,
-  telefoneValido,
+  whatsappValido,
   type Status,
 } from "../lib/regras";
 
@@ -38,6 +39,9 @@ type Profissional = {
   apagar_em: string | null;
   cancelar_no_vencimento: number;
   excluida_em: string | null;
+  senha_hash: string | null;
+  google_sub: string | null;
+  ultimo_acesso_em: string | null;
   criada_em: string;
   atualizada_em: string;
 };
@@ -66,14 +70,14 @@ async function validarDados(
   c: Context<AppEnv>,
   b: Record<string, unknown>,
   idAtual: string | null,
-): Promise<string | { nome: string; email: string; telefone: string | null; slug: string }> {
+): Promise<string | { nome: string; email: string; telefone: string; slug: string }> {
   const nome = texto(b.nome, 120);
   const email = texto(b.email, 200).toLowerCase();
   const telefone = somenteDigitos(texto(b.telefone, 30));
   const slug = texto(b.slug, 60).toLowerCase();
   if (nome.length < 2) return "Informe o nome da profissional.";
   if (!emailValido(email)) return "Informe um e-mail válido.";
-  if (!telefoneValido(telefone)) return "O telefone precisa ter DDD e 8 ou 9 dígitos.";
+  if (!whatsappValido(telefone)) return "Informe o WhatsApp com DDD, por exemplo (81) 99999-9999.";
   const problemaSlug = problemaNoSlug(slug);
   if (problemaSlug) return problemaSlug;
 
@@ -84,7 +88,7 @@ async function validarDados(
     .first<{ email: string; slug: string }>();
   if (conflito?.email === email) return "Já existe uma profissional com esse e-mail.";
   if (conflito?.slug === slug) return "Esse endereço já está em uso por outra profissional.";
-  return { nome, email, telefone: telefone || null, slug };
+  return { nome, email, telefone, slug };
 }
 
 // ---------- Lista e busca ----------
@@ -237,7 +241,9 @@ rotas.get("/:id", async (c) => {
       .bind(id)
       .all(),
   ]);
-  return c.json({ profissional: p, historico: historico.results, anotacoes: anotacoes.results, cobrancas: cobrancas.results });
+  const { senha_hash, google_sub, ...publico } = p;
+  const acesso = { temSenha: !!senha_hash, temGoogle: !!google_sub, ultimoAcesso: p.ultimo_acesso_em };
+  return c.json({ profissional: publico, acesso, historico: historico.results, anotacoes: anotacoes.results, cobrancas: cobrancas.results });
 });
 
 rotas.post("/:id/editar", async (c) => {
@@ -447,6 +453,20 @@ rotas.post("/:id/cancelamento", async (c) => {
     motivo: `${motivo} (cancela em ${dataBr(p.proximo_vencimento)})`,
   });
   return c.json({ ok: true, cancelaEm: p.proximo_vencimento });
+});
+
+// Manda para a profissional um link de criar ou redefinir a senha do app (vale 2 dias, uma vez só).
+rotas.post("/:id/redefinir-senha", async (c) => {
+  const { p, falha } = await carregar(c);
+  if (!p) return falha;
+  if (p.status === "cancelada") return erro(c, 409, "A conta está cancelada. Ela só volta a entrar no app depois de pagar.");
+  // No computador, o app da profissional roda em localhost:8788 (pasta app/, npm run dev).
+  const urlApp = c.env.AMBIENTE === "local" ? "http://localhost:8788" : c.env.URL_APP || "https://app.veloraui.com.br";
+  const r = await enviarRedefinicao(c.env, p, "admin", urlApp);
+  if (r.resultado === "limite") return erro(c, 409, "Já saíram 3 links na última hora para esta conta. Espere um pouco antes de mandar outro.");
+  if (r.resultado === "falhou") return erro(c, 409, "O e-mail não saiu. Veja o motivo em E-mails e tente de novo.");
+  await registrar(c, "redefinicao_senha_enviada", { profissionalId: p.id, depois: { para: p.email, criar_senha: !p.senha_hash } });
+  return c.json({ ok: true, para: p.email, link: c.env.AMBIENTE === "local" ? r.link : null });
 });
 
 export default rotas;

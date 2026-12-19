@@ -1,0 +1,14 @@
+{
+  "name": "Vélora",
+  "short_name": "Vélora",
+  "description": "Agenda, clientes e pagamentos para profissionais de beleza.",
+  "lang": "pt-BR",
+  "start_url": "/#/inicio",
+  "display": "standalone",
+  "background_color": "#F7F4EC",
+  "theme_color": "#0B1F3A",
+  "icons": [
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
