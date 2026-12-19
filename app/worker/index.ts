@@ -324,7 +324,7 @@ app.onError((e, c) => {
   console.error(e);
   const msg = String(e);
   if (c.env.AMBIENTE === "local" && /no such (table|column)/.test(msg)) {
-    return c.json({ erro: "O banco local está desatualizado. Pare o app e rode: npm run db:migrar (na pasta admin)." }, 500);
+    return c.json({ erro: "O banco local está desatualizado. Pare o app (Ctrl + C) e rode: npm run db:migrar" }, 500);
   }
   return c.json({ erro: "Erro interno. Tente de novo." }, 500);
 });

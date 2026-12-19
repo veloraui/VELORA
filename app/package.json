@@ -6,6 +6,7 @@
     "dev": "vite build && wrangler dev --port 8788 --inspector-port 9230 --persist-to ../admin/.wrangler/state",
     "dev:telas": "vite",
     "build": "vite build",
+    "db:migrar": "wrangler d1 migrations apply velora-admin --local --persist-to ../admin/.wrangler/state",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "deploy": "vite build && wrangler deploy"

@@ -26,6 +26,19 @@ npm install
 cp .dev.vars.example .dev.vars
 ```
 
+### Ao puxar uma versão nova do código
+
+Sempre atualize o banco (vale para o app e para o admin):
+
+```bash
+git pull
+npm install
+npm run db:migrar
+npm run dev
+```
+
+Se aparecer "O banco local está desatualizado", é este `npm run db:migrar` que falta.
+
 ### Para rodar
 
 Abra **dois** Terminais:
