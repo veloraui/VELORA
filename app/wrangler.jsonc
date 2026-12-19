@@ -1,0 +1,35 @@
+{
+  // App da profissional do Vélora (app.veloraui.com.br): API (Hono) e telas (React) no mesmo Worker.
+  // Usa o MESMO banco D1 do painel admin. As migrações ficam em admin/migrations.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "velora-app",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "velora-admin",
+      // O mesmo ID do admin/wrangler.jsonc. Para testar no computador, não precisa mexer.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../admin/migrations"
+    }
+  ],
+  "vars": {
+    // No computador, o arquivo .dev.vars troca para "local".
+    "AMBIENTE": "producao",
+    "PAGAMENTOS": "mercadopago",
+    "EMAILS": "resend",
+    // Endereço do próprio app (retorno do login com Google e links dos e-mails).
+    "URL_APP": "https://app.veloraui.com.br",
+    // O aviso de pagamento (webhook) do Mercado Pago chega no admin, mesmo para Pix gerado pelo app.
+    "URL_PUBLICA": "https://admin.veloraui.com.br",
+    "EMAIL_REMETENTE": "Vélora <nao-responda@veloraui.com.br>"
+  },
+  "observability": { "enabled": true }
+}

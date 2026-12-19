@@ -73,6 +73,10 @@ rm -rf .wrangler
 npm run db:migrar
 ```
 
+### O app da profissional
+
+O app fica na pasta [`app/`](../app/README.md) e usa este mesmo banco local. Ele roda num segundo Terminal, em http://localhost:8788.
+
 ### Ao puxar uma versão nova do código
 
 ```bash

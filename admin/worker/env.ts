@@ -15,6 +15,8 @@ export type Env = {
   EMAIL_REMETENTE?: string;
   /** Endereço público do painel, ex.: https://admin.veloraui.com.br (para o webhook do Mercado Pago). */
   URL_PUBLICA?: string;
+  /** Endereço do app da profissional, ex.: https://app.veloraui.com.br (links de criar ou redefinir senha). */
+  URL_APP?: string;
 };
 
 // No computador, sem credenciais no .dev.vars, tudo fica simulado (mesmo com o wrangler.jsonc pedindo o real).

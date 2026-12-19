@@ -108,6 +108,7 @@ Dourado `#C9A227`, Amarelo Vélora `#F5C518`, Marfim `#F7F4EC`. Fontes: Cormoran
 ## 8. Plano detalhado
 
 - Painel admin: [`docs/painel-admin.md`](painel-admin.md)
+- App da profissional: [`docs/app-profissional.md`](app-profissional.md)
 
 ## 9. Pendências
 
@@ -116,4 +117,4 @@ Dourado `#C9A227`, Amarelo Vélora `#F5C518`, Marfim `#F7F4EC`. Fontes: Cormoran
 - [ ] Conversar com um contador (recebimento na pessoa física, carnê-leão)
 - [ ] Acordo simples por escrito entre os sócios
 - [ ] Termos de Uso e Política de Privacidade
-- [ ] Planejar o app da profissional
+- [x] Planejar o app da profissional ([`docs/app-profissional.md`](app-profissional.md))

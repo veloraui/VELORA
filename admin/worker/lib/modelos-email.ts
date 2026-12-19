@@ -28,6 +28,9 @@ function blocoPix(copiaCola: string, link: string | null): string {
 ${link ? `<p style="margin:0 0 14px"><a href="${esc(link)}" style="display:inline-block;background:#0B1F3A;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600">Ver QR Code do Pix</a></p>` : ""}`;
 }
 
+const botao = (texto: string, link: string) =>
+  `<p style="margin:18px 0"><a href="${esc(link)}" style="display:inline-block;background:#0B1F3A;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600">${esc(texto)}</a></p>`;
+
 type Prof = { nome: string };
 type Cob = { valorCentavos: number; vencimento: string; validaAte: string; copiaCola: string; link: string | null };
 
@@ -83,7 +86,7 @@ export const modelos = {
       html: moldura(
         "Conta suspensa",
         p(`Oi, ${esc(primeiroNome(prof.nome))}. Como a mensalidade não foi paga, sua conta foi suspensa: o app e a página de agendamento estão fora do ar.`) +
-          p("Seus dados continuam guardados. Para reativar, fale com a gente e enviamos um novo Pix. A conta volta na hora em que o pagamento cair."),
+          p("Seus dados continuam guardados. Para reativar, entre no app e pague pela tela <strong>Minha assinatura</strong>. A conta volta na hora em que o Pix cair."),
       ),
     };
   },
@@ -94,6 +97,32 @@ export const modelos = {
         "Pagamento recebido",
         p(`Oi, ${esc(primeiroNome(prof.nome))}! Recebemos ${reais(valorCentavos)} referente a ${competencia.split("-").reverse().join("/")}, em ${diaBr(pagaEm)}.`) +
           p(`Sua conta está ativa. O próximo vencimento é ${diaBr(proximoVencimento)}.`),
+      ),
+    };
+  },
+  boasVindas(prof: Prof, fimDoTeste: string | null, urlApp: string) {
+    return {
+      assunto: "Bem-vinda ao Vélora!",
+      html: moldura(
+        "Sua conta está pronta",
+        p(`Oi, ${esc(primeiroNome(prof.nome))}! Que bom ter você no Vélora.`) +
+          (fimDoTeste
+            ? p(`Seu teste grátis vai até <strong>${diaBr(fimDoTeste)}</strong>. Aproveite para conhecer tudo, sem pagar nada até lá.`)
+            : p("Para começar a usar, pague a primeira mensalidade pela tela <strong>Minha assinatura</strong>.")) +
+          botao("Abrir o Vélora", urlApp),
+      ),
+    };
+  },
+  redefinirSenha(prof: Prof, link: string, criarSenha: boolean, horas: number) {
+    const validade = horas >= 24 ? `${Math.round(horas / 24)} ${Math.round(horas / 24) === 1 ? "dia" : "dias"}` : `${horas} ${horas === 1 ? "hora" : "horas"}`;
+    return {
+      assunto: criarSenha ? "Crie sua senha do Vélora" : "Redefinir sua senha do Vélora",
+      html: moldura(
+        criarSenha ? "Crie sua senha" : "Redefinir senha",
+        p(`Oi, ${esc(primeiroNome(prof.nome))}!`) +
+          p(criarSenha ? "Use o botão abaixo para criar a senha de acesso ao app Vélora." : "Recebemos um pedido para trocar a senha do seu app Vélora. Use o botão abaixo para escolher uma nova.") +
+          botao(criarSenha ? "Criar senha" : "Escolher nova senha", link) +
+          p(`O link vale por ${validade} e só pode ser usado uma vez. Se não foi você que pediu, pode ignorar este e-mail: sua senha continua a mesma.`),
       ),
     };
   },
