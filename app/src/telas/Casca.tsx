@@ -1,22 +1,38 @@
 import { useState, type ComponentType } from "react";
-import { Home, LogOut, UserRound, Wallet } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, Home, LogOut, Scissors, UserRound, Users, Wallet } from "lucide-react";
 import { api, bloqueada, diaLongo, primeiroNome, type Eu } from "../api";
 import { Inicio } from "./Inicio";
 import { MinhaAssinatura } from "./Assinatura";
 import { MeusDados } from "./MeusDados";
+import { Agenda } from "./Agenda";
+import { Clientes, FichaCliente } from "./Clientes";
+import { Servicos, Voltar } from "./Servicos";
+import { Horarios } from "./Horarios";
 
 type Icone = ComponentType<{ className?: string; strokeWidth?: number }>;
 const MENU: { id: string; rotulo: string; icone: Icone }[] = [
   { id: "inicio", rotulo: "Início", icone: Home },
+  { id: "agenda", rotulo: "Agenda", icone: CalendarDays },
+  { id: "clientes", rotulo: "Clientes", icone: Users },
+  { id: "conta", rotulo: "Conta", icone: UserRound },
+];
+// Conta suspensa ou cancelada: só assinatura e dados, para pagar e voltar.
+const MENU_BLOQUEADA: typeof MENU = [
   { id: "assinatura", rotulo: "Assinatura", icone: Wallet },
   { id: "dados", rotulo: "Meus dados", icone: UserRound },
 ];
+// Telas que ficam dentro de "Conta".
+const DENTRO_DE_CONTA = ["servicos", "horarios", "assinatura", "dados"];
 
 /** Moldura das telas de quem entrou: topo, menu (embaixo no celular) e faixas de aviso. */
-export function Casca({ eu, aba, aoMudar }: { eu: Eu; aba: string; aoMudar: () => void }) {
+export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: string[]; aoMudar: () => void }) {
   const [saindo, setSaindo] = useState(false);
-  const menu = bloqueada(eu.status) ? MENU.filter((m) => m.id !== "inicio") : MENU;
-  const atual = menu.some((m) => m.id === aba) ? aba : menu[0].id;
+  const travada = bloqueada(eu.status);
+  const menu = travada ? MENU_BLOQUEADA : MENU;
+  const conhecidas = travada ? ["assinatura", "dados"] : [...MENU.map((m) => m.id), ...DENTRO_DE_CONTA];
+  const atual = conhecidas.includes(aba) ? aba : menu[0].id;
+  const realce = !travada && DENTRO_DE_CONTA.includes(atual) ? "conta" : atual;
+  const ro = eu.somenteLeitura;
 
   async function sair() {
     setSaindo(true);
@@ -44,7 +60,7 @@ export function Casca({ eu, aba, aoMudar }: { eu: Eu; aba: string; aoMudar: () =
               <a
                 key={m.id}
                 href={`#/${m.id}`}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${atual === m.id ? "bg-marinho text-white" : "hover:bg-white/70"}`}
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${realce === m.id ? "bg-marinho text-white" : "hover:bg-white/70"}`}
               >
                 {m.rotulo}
               </a>
@@ -70,7 +86,13 @@ export function Casca({ eu, aba, aoMudar }: { eu: Eu; aba: string; aoMudar: () =
             <strong>Mensalidade em atraso.</strong> Pague pelo Pix para sua conta não ser suspensa. Toque aqui para pagar.
           </a>
         )}
+        {!travada && (atual === "assinatura" || atual === "dados") && <Voltar />}
         {atual === "inicio" && <Inicio eu={eu} />}
+        {atual === "agenda" && <Agenda eu={eu} rota={rota} key={rota.join("/")} />}
+        {atual === "clientes" && (rota[1] ? <FichaCliente id={rota[1]} somenteLeitura={ro} key={rota[1]} /> : <Clientes somenteLeitura={ro} />)}
+        {atual === "conta" && <Conta eu={eu} />}
+        {atual === "servicos" && <Servicos somenteLeitura={ro} />}
+        {atual === "horarios" && <Horarios somenteLeitura={ro} />}
         {atual === "assinatura" && <MinhaAssinatura eu={eu} aoMudar={aoMudar} />}
         {atual === "dados" && <MeusDados eu={eu} aoMudar={aoMudar} />}
         <p className="text-center text-xs text-marinho/40 pt-4">Hoje é {diaLongo(eu.hoje)}</p>
@@ -82,14 +104,47 @@ export function Casca({ eu, aba, aoMudar }: { eu: Eu; aba: string; aoMudar: () =
             <a
               key={m.id}
               href={`#/${m.id}`}
-              className={`flex-1 flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${atual === m.id ? "text-marinho" : "text-marinho/50"}`}
+              className={`flex-1 flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${realce === m.id ? "text-marinho" : "text-marinho/50"}`}
             >
-              <m.icone className="w-5 h-5" strokeWidth={atual === m.id ? 2.4 : 1.8} />
+              <m.icone className="w-5 h-5" strokeWidth={realce === m.id ? 2.4 : 1.8} />
               {m.rotulo}
             </a>
           ))}
         </div>
       </nav>
+    </div>
+  );
+}
+
+function Conta({ eu }: { eu: Eu }) {
+  const itens: { id: string; rotulo: string; texto: string; icone: Icone }[] = [
+    { id: "servicos", rotulo: "Serviços", texto: "O que você faz, quanto tempo leva e o preço", icone: Scissors },
+    { id: "horarios", rotulo: "Horários", texto: "Dias e horas de atendimento, pausas e folgas", icone: Clock },
+    { id: "assinatura", rotulo: "Assinatura", texto: "Plano, Pix da mensalidade e pagamentos", icone: Wallet },
+    { id: "dados", rotulo: "Meus dados", texto: "Nome, WhatsApp e senha", icone: UserRound },
+  ];
+  return (
+    <div className="space-y-5 entrar-suave">
+      <div>
+        <h1 className="font-titulo text-4xl font-semibold">Conta</h1>
+        <p className="text-sm text-marinho/60">{eu.email}</p>
+      </div>
+      <ul className="space-y-2.5">
+        {itens.map((i) => (
+          <li key={i.id}>
+            <a href={`#/${i.id}`} className="vidro rounded-2xl px-4 py-3.5 flex items-center gap-3 hover:bg-white/80 transition">
+              <div className="w-10 h-10 rounded-xl bg-marinho/5 flex items-center justify-center shrink-0">
+                <i.icone className="w-5 h-5 text-dourado-escuro" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold">{i.rotulo}</p>
+                <p className="text-sm text-marinho/60">{i.texto}</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-marinho/30" />
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

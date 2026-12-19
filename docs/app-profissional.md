@@ -1,6 +1,6 @@
 # Plano do app da profissional Vélora
 
-Atualizado em 19/12/2026. Fase atual: **Fase A pronta**, código em [`app/`](../app/README.md).
+Atualizado em 19/12/2026. Fase atual: **Fases A e B prontas**, código em [`app/`](../app/README.md).
 
 O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pensado primeiro para o celular e instalável como PWA. Usa a mesma tecnologia, o mesmo visual e o **mesmo banco** do painel admin.
 
@@ -9,7 +9,7 @@ O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pen
 | Fase | O que entra |
 | --- | --- |
 | **A. Conta e assinatura** | Cadastro com teste grátis (um por CPF), WhatsApp obrigatório, login com e-mail e senha ou Google, esqueci a senha, Minha assinatura (Pix, pagamentos, cancelamento), Meus dados |
-| B. Agenda | Serviços (nome, duração, preço), horários de atendimento com folgas e pausas, clientes, agenda do dia e da semana |
+| **B. Agenda** | Serviços (nome, duração, preço), horários de atendimento com folgas e pausas, clientes, agenda do dia e da semana |
 | C. Minha página | Logo, cores e endereço `<slug>.veloraui.com.br`, e a página pública onde a cliente final agenda sozinha |
 | D. Pesquisas e contatos | Pesquisa de satisfação depois do atendimento e lista de contatos |
 | E. Ver como e PWA | "Ver como a profissional" (Fase 5 do admin) e instalação no celular |
@@ -25,6 +25,17 @@ O Pix das clientes para a profissional (Mercado Pago da própria profissional) f
 - O endereço da página é criado a partir do nome e pode ser trocado na Fase C.
 - Ela mesma gera o Pix nos 7 dias antes do vencimento, ou a qualquer momento se estiver em atraso, suspensa ou cancelada. **\[SUPOSIÇÃO\]**
 - Senha do app: 8 caracteres ou mais, com letras e números. Sessão de 30 dias. **\[SUPOSIÇÃO\]**
+
+### Agenda (Fase B, 19/12/2026)
+
+- Horários de 15 em 15 minutos. Um serviço só aparece como livre se couber inteiro antes da pausa ou do fim do dia. **\[SUPOSIÇÃO\]**
+- Fora do horário de atendimento ou em dia de folga, dá para marcar como **encaixe**, com confirmação. Em cima de outro horário, nunca.
+- Folga marcada não desmarca ninguém: o app avisa quantos horários já existem nesses dias, e ela remarca ou cancela.
+- Toda cliente tem WhatsApp obrigatório, sem repetir na mesma conta. Ao marcar com uma "nova" cliente cujo WhatsApp já existe, o app usa a ficha que já existe.
+- Confirmação e lembrete pelo WhatsApp por enquanto são um botão que abre o WhatsApp dela com a mensagem pronta. O envio automático fica para a API oficial da Meta.
+- Serviço não é apagado, só desativado, para o histórico continuar certo. O agendamento guarda nome e preço do serviço do dia em que foi marcado.
+- Conta suspensa ou cancelada não acessa a agenda (a trava fica na API).
+- Na exclusão após 120 dias, clientes, agendamentos, serviços, horários e folgas são apagados de vez.
 
 ## Pendências
 

@@ -12,6 +12,7 @@ import { cadastrar, hoje, problemaNaSenha, publico } from "./lib/conta";
 import { concluir, contaSimulada, inicio, type ContaGoogle } from "./lib/google";
 import { criarSessao, encerrarOutrasSessoes, encerrarSessao, lerSessao } from "./lib/sessao";
 import assinatura from "./rotas/assinatura";
+import agenda from "./rotas/agenda";
 
 // Após 5 senhas erradas seguidas, o login da conta fica bloqueado por 15 minutos.
 const MAX_FALHAS = 5;
@@ -319,6 +320,7 @@ app.post("/eu/senha", async (c) => {
 });
 
 app.route("/assinatura", assinatura);
+app.route("/", agenda);
 
 app.onError((e, c) => {
   console.error(e);

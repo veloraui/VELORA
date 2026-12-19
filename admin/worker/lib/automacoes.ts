@@ -231,6 +231,12 @@ export async function excluirDados(env: Env, profissionalId: string, agoraIso: s
     env.DB.prepare(`DELETE FROM anotacoes WHERE profissional_id = ?`).bind(profissionalId),
     env.DB.prepare(`DELETE FROM sessoes_profissional WHERE profissional_id = ?`).bind(profissionalId),
     env.DB.prepare(`DELETE FROM redefinicoes_senha WHERE profissional_id = ?`).bind(profissionalId),
+    // Agenda: clientes finais, agendamentos, serviços, horários e folgas saem de vez.
+    env.DB.prepare(`DELETE FROM agendamentos WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM clientes WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM servicos WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM horarios_semana WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM folgas WHERE profissional_id = ?`).bind(profissionalId),
     env.DB.prepare(`DELETE FROM emails WHERE profissional_id = ?`).bind(profissionalId),
     env.DB.prepare(`UPDATE historico_status SET motivo = NULL WHERE profissional_id = ? AND origem = 'socio'`).bind(profissionalId),
     env.DB.prepare(

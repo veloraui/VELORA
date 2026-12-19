@@ -3,6 +3,7 @@
 O app que cada profissional usa no celular, em `app.veloraui.com.br`. Segue o [plano do app](../docs/app-profissional.md).
 
 - **Fase A (Conta e assinatura):** cadastro com 10 dias grátis (um teste por CPF), WhatsApp obrigatório, login com e-mail e senha ou com o Google, esqueci a senha, tela Minha assinatura (Pix, pagamentos e pedido de cancelamento) e Meus dados.
+- **Fase B (Agenda):** serviços (duração e preço), horários de atendimento com pausas, folgas, clientes (ficha com histórico e WhatsApp) e agenda do dia e da semana, com horários livres, encaixe, remarcar, cancelar, atendida e faltou.
 
 - **Telas:** React + TypeScript + Tailwind (Vite), em `src/`
 - **API:** Hono no Cloudflare Workers, em `worker/`
@@ -61,6 +62,18 @@ Para parar, aperte `Ctrl + C` em cada Terminal. Para ver o app como no celular, 
 9. **Cancelar:** em **Assinatura**, **Cancelar assinatura**. Ela continua usando até o vencimento e pode desfazer com **Quero continuar no Vélora**. O pedido aparece na ficha e na auditoria do admin.
 10. **Meus dados:** troque o nome, o WhatsApp e a senha.
 
+**Agenda (Fase B)**, depois de `npm run db:migrar`:
+
+11. **Início:** aparecem os Primeiros passos. Siga na ordem.
+12. **Conta → Serviços:** cadastre, por exemplo, Corte (1h, 80,00) e Escova (45 min, 50,00).
+13. **Conta → Horários:** use a sugestão (segunda a sábado, 9h às 18h, pausa das 12h às 13h) ou monte a sua e salve. Marque uma folga, por exemplo no Natal.
+14. **Agenda → Marcar:** busque uma cliente ou cadastre uma nova (nome e WhatsApp), escolha o serviço e toque num dos horários livres. No fim, o botão verde abre o WhatsApp com a mensagem de confirmação pronta.
+15. **Espaços livres:** no dia, os espaços sem cliente aparecem tracejados. Toque num deles para marcar ali.
+16. **Encaixe:** tente marcar fora do horário (na pausa, por exemplo). O app pergunta se quer marcar mesmo assim. Em cima de outro horário ele não deixa.
+17. **Toque num horário marcado:** Confirmar pelo WhatsApp, Atendida, Faltou, Remarcar ou Cancelar.
+18. **Clientes:** busque por nome ou WhatsApp e abra a ficha: atendimentos, total gasto, faltas, aniversário e histórico.
+19. **Semana:** o botão Semana mostra os 7 dias de uma vez.
+
 O app usa o mesmo "hoje" que o simulador de dias do admin.
 
 ## Login com Google de verdade
@@ -81,7 +94,7 @@ Sem as chaves, no computador o Google é simulado e em produção o botão some.
 
 | Comando | O que faz |
 | --- | --- |
-| `npm test` | Testes do login com Google, da senha e de quando dá para gerar o Pix |
+| `npm test` | Testes do login com Google, da senha, de quando dá para gerar o Pix e dos horários livres da agenda |
 | `npm run typecheck` | Confere os tipos do TypeScript (precisa do `npm install` no admin também) |
 
 ## Segurança, como foi feito

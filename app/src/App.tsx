@@ -59,8 +59,8 @@ export function App() {
     conteudo = <InformarWhatsapp eu={eu} aoSalvar={carregar} />;
   } else {
     let aba = PUBLICAS.includes(tela) || !tela ? "inicio" : tela;
-    if (bloqueada(eu.status) && aba === "inicio") aba = "assinatura";
-    conteudo = <Casca eu={eu} aba={aba} aoMudar={carregar} />;
+    if (bloqueada(eu.status) && !["assinatura", "dados"].includes(aba)) aba = "assinatura";
+    conteudo = <Casca eu={eu} aba={aba} rota={rota} aoMudar={carregar} />;
   }
 
   return (
