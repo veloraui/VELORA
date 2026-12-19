@@ -1,0 +1,6 @@
+# Copie este arquivo para .dev.vars (cp .dev.vars.example .dev.vars). Vale só no seu computador.
+AMBIENTE=local
+# Chave usada para cifrar o segredo do 2FA. Esta é só para testes locais.
+# Em produção, gere outra com: openssl rand -base64 32
+# e grave com: npx wrangler secret put CHAVE_CRIPTO
+CHAVE_CRIPTO=10o0TbD+KIFYbWb6qbxFdaF7NhGzgEWbf5DZ5fG1KXM=
