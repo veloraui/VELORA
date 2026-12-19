@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, Ban, CalendarDays, ExternalLink, Eye, IdCard, Mail, Pencil, Phone, RotateCcw, StickyNote } from "lucide-react";
-import { api, dataRecife, dia, ErroApi, formatarCpf, formatarTelefone, NOMES_STATUS, type Status } from "../api";
+import {
+  ArrowLeft,
+  Ban,
+  CalendarClock,
+  CalendarDays,
+  CalendarX,
+  ExternalLink,
+  Eye,
+  Gift,
+  IdCard,
+  Mail,
+  Pencil,
+  Phone,
+  RotateCcw,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
+import { api, dataRecife, dia, ErroApi, formatarCpf, formatarTelefone, NOMES_STATUS, reais, type Status } from "../api";
 import { AreaTexto, Botao, BotaoSecundario, Campo, Erro, Janela, SeloStatus } from "../ui";
 import { CamposDados, type Dados } from "./NovaProfissional";
 import { CartaoCobrancas, type CobrancaFicha } from "./Cobrancas";
@@ -19,6 +35,10 @@ type Profissional = {
   dia_ancora: number;
   proximo_vencimento: string;
   suspensa_em: string | null;
+  cancelada_em: string | null;
+  apagar_em: string | null;
+  cancelar_no_vencimento: number;
+  excluida_em: string | null;
   criada_em: string;
 };
 type Historico = { id: number; de: Status | null; para: Status; quando: string; origem: string; motivo: string | null };
@@ -30,7 +50,7 @@ const ORIGENS: Record<string, string> = { socio: "pelos sócios", automatico: "a
 export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | null; aoExpirar: () => void }) {
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | null>(null);
+  const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | AcaoFicha | null>(null);
 
   const carregar = useCallback(() => {
     api<Resposta>(`/profissionais/${encodeURIComponent(id)}`)
@@ -55,6 +75,7 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
     setJanela(null);
     carregar();
   };
+  const excluida = !!p.excluida_em;
 
   return (
     <div className="entrar-suave">
@@ -69,7 +90,28 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
             Cadastrada em {dataRecife(p.criada_em).slice(0, 10)} {p.origem === "admin" ? "pelos sócios" : "pelo site"}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {!excluida && <div className="flex flex-wrap gap-2 sm:justify-end max-w-2xl">
+          {p.status === "em_teste" && !p.cancelar_no_vencimento && (
+            <BotaoSecundario onClick={() => setJanela("estender")}>
+              <CalendarClock className="w-4 h-4" /> Estender teste
+            </BotaoSecundario>
+          )}
+          {["em_teste", "ativa", "em_atraso"].includes(p.status) && !p.cancelar_no_vencimento && (
+            <BotaoSecundario onClick={() => setJanela("cortesia")}>
+              <Gift className="w-4 h-4" /> Dar cortesia
+            </BotaoSecundario>
+          )}
+          {p.cancelar_no_vencimento ? (
+            <BotaoSecundario onClick={() => setJanela("desfazer")}>
+              <RotateCcw className="w-4 h-4" /> Desfazer cancelamento
+            </BotaoSecundario>
+          ) : (
+            (p.status === "em_teste" || p.status === "ativa") && (
+              <BotaoSecundario onClick={() => setJanela("cancelar")}>
+                <CalendarX className="w-4 h-4" /> Agendar cancelamento
+              </BotaoSecundario>
+            )
+          )}
           <BotaoSecundario onClick={() => setJanela("editar")}>
             <Pencil className="w-4 h-4" /> Editar
           </BotaoSecundario>
@@ -85,12 +127,32 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
           <BotaoSecundario disabled title="Chega quando o app da profissional existir (Fase 5)">
             <Eye className="w-4 h-4" /> Ver como a profissional
           </BotaoSecundario>
-        </div>
+        </div>}
       </div>
+
+      {excluida && (
+        <p className="vidro rounded-2xl px-4 py-3 mb-5 text-sm flex items-center gap-2">
+          <Trash2 className="w-4 h-4 text-red-700" /> Conta excluída em {dataRecife(p.excluida_em!).slice(0, 10)}. Os dados pessoais
+          foram apagados. Ficaram só os valores pagos, para a contabilidade.
+        </p>
+      )}
+      {!excluida && p.cancelar_no_vencimento === 1 && (
+        <p className="rounded-2xl bg-amarelo/20 border border-amarelo/60 px-4 py-3 mb-5 text-sm">
+          Cancelamento agendado: ela usa até o fim do período pago e a conta vira Cancelada em <strong>{dia(p.proximo_vencimento)}</strong>,
+          sem nova cobrança.
+        </p>
+      )}
+      {!excluida && p.status === "cancelada" && p.apagar_em && (
+        <p className="rounded-2xl bg-white/70 border border-slate-200 px-4 py-3 mb-5 text-sm">
+          Cancelada{p.cancelada_em ? ` em ${dataRecife(p.cancelada_em).slice(0, 10)}` : ""}. Os dados ficam guardados até{" "}
+          <strong>{dia(p.apagar_em)}</strong> e depois são apagados de vez. Até lá, ela pode voltar pagando uma mensalidade (use Gerar
+          cobrança manual).
+        </p>
+      )}
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
-          <div className="grid gap-5 md:grid-cols-2 items-start">
+          {!excluida && <div className="grid gap-5 md:grid-cols-2 items-start">
             <section className="vidro rounded-3xl p-5">
               <h3 className="font-semibold mb-3">Dados</h3>
               <ul className="space-y-2.5 text-sm">
@@ -134,15 +196,22 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
                 </div>
                 <div>
                   <dt className="text-white/60 text-xs">Mensalidade</dt>
-                  <dd className="font-semibold">R$ 69,90 via Pix</dd>
+                  <dd className="font-semibold">{reais(config?.regras.preco_centavos ?? 6990)} via Pix</dd>
                 </div>
               </dl>
             </section>
-          </div>
+          </div>}
 
-<CartaoCobrancas profissionalId={p.id} cobrancas={dados.cobrancas} config={config} aoMudar={carregar} aoExpirar={aoExpirar} />
+          <CartaoCobrancas
+            profissionalId={p.id}
+            cobrancas={dados.cobrancas}
+            config={config}
+            bloqueada={excluida || p.cancelar_no_vencimento === 1}
+            aoMudar={carregar}
+            aoExpirar={aoExpirar}
+          />
 
-          <Anotacoes id={p.id} anotacoes={dados.anotacoes} aoSalvar={carregar} aoExpirar={aoExpirar} />
+          {!excluida && <Anotacoes id={p.id} anotacoes={dados.anotacoes} aoSalvar={carregar} aoExpirar={aoExpirar} />}
         </div>
 
         <section className="vidro rounded-3xl p-5 h-fit">
@@ -173,6 +242,9 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
       {janela === "editar" && <JanelaEditar p={p} aoFechar={fechar} aoConcluir={concluir} aoExpirar={aoExpirar} />}
       {(janela === "suspender" || janela === "reativar") && (
         <JanelaMotivo acao={janela} p={p} aoFechar={fechar} aoConcluir={concluir} aoExpirar={aoExpirar} />
+      )}
+      {(janela === "estender" || janela === "cortesia" || janela === "cancelar" || janela === "desfazer") && (
+        <JanelaAcao acao={janela} p={p} aoFechar={fechar} aoConcluir={concluir} aoExpirar={aoExpirar} />
       )}
     </div>
   );
@@ -349,6 +421,101 @@ function JanelaMotivo({
           </BotaoSecundario>
           <div className="flex-1">
             <Botao disabled={enviando || motivo.trim().length < 3}>{enviando ? "Salvando…" : acao === "suspender" ? "Suspender" : "Reativar"}</Botao>
+          </div>
+        </div>
+      </form>
+    </Janela>
+  );
+}
+
+type AcaoFicha = "estender" | "cortesia" | "cancelar" | "desfazer";
+
+const ACOES: Record<AcaoFicha, { titulo: string; botao: string; rota: string; numero?: { rotulo: string; max: number; inicial: number } }> = {
+  estender: { titulo: "Estender teste", botao: "Estender", rota: "estender-teste", numero: { rotulo: "Mais quantos dias", max: 60, inicial: 7 } },
+  cortesia: { titulo: "Dar cortesia", botao: "Dar cortesia", rota: "cortesia", numero: { rotulo: "Quantos meses sem cobrança", max: 12, inicial: 1 } },
+  cancelar: { titulo: "Agendar cancelamento", botao: "Agendar", rota: "cancelamento" },
+  desfazer: { titulo: "Desfazer cancelamento", botao: "Desfazer", rota: "cancelamento" },
+};
+
+function JanelaAcao({
+  acao,
+  p,
+  aoFechar,
+  aoConcluir,
+  aoExpirar,
+}: {
+  acao: AcaoFicha;
+  p: Profissional;
+  aoFechar: () => void;
+  aoConcluir: () => void;
+  aoExpirar: () => void;
+}) {
+  const info = ACOES[acao];
+  const [numero, setNumero] = useState(String(info.numero?.inicial ?? ""));
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const n = Number(numero);
+
+  const explicacao: Record<AcaoFicha, string> = {
+    estender: `O teste vai até ${dia(p.fim_do_teste)}. Ao estender, o fim do teste e o vencimento passam para a nova data, que vira o novo dia de vencimento.`,
+    cortesia: `O próximo vencimento (${dia(p.proximo_vencimento)}) avança ${n > 0 ? n : "N"} ${n === 1 ? "mês" : "meses"}, no mesmo dia ${p.dia_ancora}, e a conta fica Ativa. Um Pix pendente desse período é cancelado.`,
+    cancelar: `Para quando ela pede para sair. A conta continua ${NOMES_STATUS[p.status]} até ${dia(p.proximo_vencimento)} e vira Cancelada nesse dia, sem gerar nova cobrança. Um Pix pendente é cancelado.`,
+    desfazer: "A conta volta ao normal e o Pix do próximo vencimento é gerado sozinho, como sempre.",
+  };
+
+  async function confirmar(e: FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    setErro(null);
+    try {
+      const corpo: Record<string, unknown> = { motivo };
+      if (acao === "estender") corpo.dias = n;
+      if (acao === "cortesia") corpo.meses = n;
+      if (acao === "desfazer") corpo.desfazer = true;
+      await api(`/profissionais/${encodeURIComponent(p.id)}/${info.rota}`, { corpo });
+      aoConcluir();
+    } catch (e) {
+      if (e instanceof ErroApi && e.status === 401) return aoExpirar();
+      setErro((e as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Janela titulo={info.titulo} aoFechar={aoFechar}>
+      <p className="text-sm text-marinho/75 mb-4">{explicacao[acao]} O motivo fica na auditoria.</p>
+      <form onSubmit={confirmar}>
+        <Erro mensagem={erro} />
+        {info.numero && (
+          <Campo
+            rotulo={info.numero.rotulo}
+            type="number"
+            min={1}
+            max={info.numero.max}
+            required
+            value={numero}
+            onChange={(e) => setNumero(e.target.value)}
+          />
+        )}
+        <AreaTexto
+          rotulo="Motivo"
+          rows={2}
+          required
+          autoFocus={!info.numero}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          placeholder="Ex.: combinado por WhatsApp (Ana)"
+        />
+        <div className="flex gap-3">
+          <BotaoSecundario onClick={aoFechar} className="flex-1">
+            Cancelar
+          </BotaoSecundario>
+          <div className="flex-1">
+            <Botao disabled={enviando || motivo.trim().length < 3 || (!!info.numero && !(n >= 1 && n <= info.numero.max))}>
+              {enviando ? "Salvando…" : info.botao}
+            </Botao>
           </div>
         </div>
       </form>

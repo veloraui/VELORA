@@ -48,6 +48,8 @@ const formatoDia = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", day: "2-d
 /** AAAA-MM-DD (já no dia de Recife) para DD/MM/AAAA. */
 export const dia = (iso: string | null | undefined) => (iso ? formatoDia.format(new Date(`${iso}T12:00:00Z`)) : "—");
 
+export const reais = (centavos: number) => `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
+
 export type Status = "em_teste" | "ativa" | "em_atraso" | "suspensa" | "cancelada";
 
 export const NOMES_STATUS: Record<Status, string> = {

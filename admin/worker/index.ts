@@ -19,6 +19,10 @@ import {
 import profissionais from "./rotas/profissionais";
 import cobrancas from "./rotas/cobrancas";
 import webhooks from "./rotas/webhooks";
+import gestao, { arquivoCsv, csv } from "./rotas/gestao";
+import conta from "./rotas/conta";
+import { enviarEmail } from "./lib/email";
+import { modelos } from "./lib/modelos-email";
 import { rodarAutomacoes } from "./lib/automacoes";
 import { hojeRecife } from "./lib/regras";
 import type { Env } from "./env";
@@ -212,11 +216,16 @@ app.post("/entrar", async (c) => {
     ).first<{ falhas_seguidas: number }>();
     const falhas = r?.falhas_seguidas ?? MAX_FALHAS;
     if (falhas >= MAX_FALHAS) {
-      await c.env.DB.prepare(`UPDATE conta_admin SET falhas_seguidas = 0, bloqueada_ate = ? WHERE id = 1`)
-        .bind(new Date(agora + BLOQUEIO_MS).toISOString())
-        .run();
+      const ate = new Date(agora + BLOQUEIO_MS).toISOString();
+      await c.env.DB.prepare(`UPDATE conta_admin SET falhas_seguidas = 0, bloqueada_ate = ? WHERE id = 1`).bind(ate).run();
       await registrar(c, "login_bloqueado", { email: quem, motivo: `${MAX_FALHAS} tentativas erradas seguidas` });
-      // TODO (Fase 3, com o envio de e-mails): avisar os sócios por e-mail sobre o bloqueio.
+      // Avisa os sócios no e-mail da conta admin (no computador, fica na Caixa de saída).
+      const m = modelos.loginBloqueado(ate, c.get("ip"));
+      c.executionCtx.waitUntil(
+        enviarEmail(c.env, { chave: `bloqueio:${ate}`, profissionalId: null, para: conta.email, assunto: m.assunto, html: m.html }).catch(
+          (e) => console.error("Aviso de bloqueio", e),
+        ),
+      );
       return erro(c, 429, "Muitas tentativas erradas. O login ficou bloqueado por 15 minutos.");
     }
     await registrar(c, "login_falhou", { email: quem });
@@ -289,12 +298,59 @@ app.get("/resumo", async (c) => {
   return c.json({ entradas, erros, bloqueios, sessoes, recentes: recentes.results });
 });
 
+// Filtros da auditoria: ação, período (dias de Recife) e profissional.
+function filtroAuditoria(c: Context<AppEnv>) {
+  const partes: string[] = [];
+  const params: unknown[] = [];
+  const acao = c.req.query("acao");
+  if (acao) {
+    partes.push("acao = ?");
+    params.push(acao);
+  }
+  const dia = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const de = dia(c.req.query("de"));
+  const ate = dia(c.req.query("ate"));
+  if (de) {
+    partes.push("substr(datetime(quando, '-3 hours'), 1, 10) >= ?");
+    params.push(de);
+  }
+  if (ate) {
+    partes.push("substr(datetime(quando, '-3 hours'), 1, 10) <= ?");
+    params.push(ate);
+  }
+  const prof = c.req.query("profissional");
+  if (prof) {
+    partes.push("profissional_id = ?");
+    params.push(prof);
+  }
+  return { filtro: partes.length ? `WHERE ${partes.join(" AND ")}` : "", params };
+}
+
+app.get("/auditoria.csv", async (c) => {
+  const { filtro, params } = filtroAuditoria(c);
+  const linhas = await c.env.DB.prepare(
+    `SELECT a.quando, a.email, a.acao, a.profissional_id, p.nome, a.motivo, a.antes, a.depois, a.ip
+     FROM auditoria a LEFT JOIN profissionais p ON p.id = a.profissional_id ${filtro.replace(/\b(acao|quando|profissional_id)\b/g, "a.$1")}
+     ORDER BY a.id DESC LIMIT 20000`,
+  )
+    .bind(...params)
+    .all<Record<string, string | null>>();
+  const quando = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Recife", dateStyle: "short", timeStyle: "medium" }) : "";
+  return arquivoCsv(
+    c,
+    `velora-auditoria-${hojeRecife()}.csv`,
+    csv(
+      ["Quando", "Quem", "Ação", "Profissional", "ID da profissional", "Motivo", "Antes", "Depois", "IP"],
+      linhas.results.map((l) => [quando(l.quando), l.email, l.acao, l.nome, l.profissional_id, l.motivo, l.antes, l.depois, l.ip]),
+    ),
+  );
+});
+
 app.get("/auditoria", async (c) => {
   const porPagina = 50;
   const pagina = Math.max(1, Number(c.req.query("pagina")) || 1);
-  const acao = c.req.query("acao") || null;
-  const filtro = acao ? "WHERE acao = ?" : "";
-  const params = acao ? [acao] : [];
+  const { filtro, params } = filtroAuditoria(c);
   const [itens, total] = await Promise.all([
     c.env.DB.prepare(
       `SELECT id, quando, email, acao, profissional_id, antes, depois, motivo, ip, aparelho
@@ -310,6 +366,8 @@ app.get("/auditoria", async (c) => {
 });
 
 app.route("/profissionais", profissionais);
+app.route("/conta", conta);
+app.route("/", gestao);
 app.route("/", cobrancas);
 
 app.notFound((c) => erro(c, 404, "Rota não encontrada."));

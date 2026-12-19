@@ -16,7 +16,17 @@ export type Acao =
   | "cobranca_gerada"
   | "pagamento_confirmado"
   | "status_automatico"
-  | "automacoes_rodadas";
+  | "automacoes_rodadas"
+  | "conta_excluida"
+  | "configuracoes_alteradas"
+  | "senha_trocada"
+  | "dois_fatores_refeito"
+  | "codigos_recuperacao_novos"
+  | "teste_estendido"
+  | "cortesia_dada"
+  | "pagamento_marcado"
+  | "cancelamento_agendado"
+  | "cancelamento_desfeito";
 
 type Detalhes = {
   email?: string | null;

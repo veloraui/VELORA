@@ -54,6 +54,13 @@ Uma faixa amarela no topo avisa que é o modo de teste local, em que o Cloudflar
    - na ficha dela, clique em **Simular pagamento**: a conta vira Ativa e o próximo vencimento pula um mês;
    - com outra profissional, avance sem pagar: ela fica Em atraso um dia depois do vencimento e Suspensa no 6º dia;
    - na ficha da suspensa, **Gerar cobrança manual** e **Simular pagamento**: ela volta a ficar Ativa.
+9. **Gestão (Fase 4):**
+   - **Início** mostra receita recorrente, recebido no mês, conversão do teste, contagem por status e vencimentos dos próximos 7 dias (com o simulador, no dia simulado);
+   - **Configurações:** mude o preço ou os prazos e cadastre uma profissional nova para ver o efeito. Teste também **Trocar senha**, **Refazer 2FA** e **Gerar novos códigos**;
+   - na ficha: **Estender teste**, **Dar cortesia**, **Agendar cancelamento** e, num Pix pendente, **Marcar como pago**;
+   - **Financeiro:** escolha o período e baixe os dois CSV (abrem certo no Excel);
+   - **Auditoria:** filtre por período ou ação e baixe o CSV;
+   - avance o simulador 120 dias depois de um cancelamento: a conta é excluída de vez e a ficha mostra só "Conta excluída".
 
 O simulador só anda para frente. Para voltar ao dia de hoje, recomece do zero (veja abaixo) e limpe o dia simulado no navegador com `localStorage.clear()` no console, ou use outra janela anônima.
 
@@ -149,10 +156,22 @@ Antes de usar com dinheiro de verdade, vale testar com as credenciais de teste d
 - Uma conta suspensa não gera Pix sozinha. Para ela voltar, use **Gerar cobrança manual** na ficha.
 - O webhook confere a assinatura e sempre consulta o pagamento na API do Mercado Pago (valor e ID da cobrança) antes de dar baixa.
 
+## Regras da Fase 4
+
+| Ação | O que acontece |
+| --- | --- |
+| Configurações | Preço, dias de teste, carência, antecedência do Pix, dias suspensa até cancelar e retenção. Vale para o que for gerado depois; um Pix já gerado não muda |
+| Estender teste | Só Em teste. O fim do teste e o vencimento vão para a nova data, que vira o novo dia de vencimento. Um Pix pendente é cancelado |
+| Cortesia | De 1 a 12 meses. O vencimento avança no mesmo dia, a conta fica Ativa e o Pix pendente do período é cancelado |
+| Marcar como pago | Num Pix pendente, com motivo. Mesmo efeito de um pagamento, com recibo, e fica marcado como baixa manual |
+| Agendar cancelamento | Em teste ou Ativa. Usa até o próximo vencimento e vira Cancelada nesse dia, sem nova cobrança. Dá para desfazer |
+| Exclusão definitiva | No fim da retenção: apaga nome, e-mail, CPF, telefone, anotações e e-mails enviados. Ficam o status, as datas, os valores pagos e o hash do CPF (um teste por CPF) |
+| Login bloqueado | Manda um aviso para o e-mail da conta admin |
+| Trocar senha ou 2FA | Exige a senha atual e encerra as outras sessões. Refazer o 2FA gera novos códigos de recuperação |
+
 ## Fica para as próximas fases
 
-- Avisar os sócios por e-mail quando o login for bloqueado.
-- Trocar a senha, refazer o 2FA e gerar novos códigos de recuperação (tela de Configurações, Fase 4).
-- Estender teste, dar cortesia e marcar como pago (Fase 4).
-- Apagar de vez as contas 120 dias depois do cancelamento (Fase 4).
+- Ver como a profissional (Fase 5, quando o app dela existir).
+- Enviar redefinição de senha para a profissional e o pedido de cancelamento feito por ela no app (dependem do app).
+- Na exclusão definitiva, apagar também as clientes, agendamentos e arquivos do app da profissional, quando existirem.
 - Autocadastro da profissional pelo site, que faz parte do site e do app da profissional.

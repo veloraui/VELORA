@@ -3,9 +3,8 @@ import { registrarSistema } from "./auditoria";
 import { enviarEmail } from "./email";
 import { modelos } from "./modelos-email";
 import { gateway } from "./pix";
-import { DIAS_CARENCIA, somarDias, somarMeses, type Status } from "./regras";
-
-export const PRECO_CENTAVOS = 6990;
+import { lerConfig } from "./config";
+import { somarDias, somarMeses, type Status } from "./regras";
 
 export type ProfissionalCobranca = {
   id: string;
@@ -57,8 +56,10 @@ export async function gerarCobranca(
     if (existente) return { cobranca: existente, nova: false };
   }
 
+  const cfg = await lerConfig(env);
+  const PRECO_CENTAVOS = cfg.preco_centavos;
   const id = crypto.randomUUID();
-  const validaAte = somarDias(opcoes.vencimento, DIAS_CARENCIA);
+  const validaAte = somarDias(opcoes.vencimento, cfg.dias_carencia);
   const competencia = opcoes.vencimento.slice(0, 7);
   const gw = gateway(env);
   const pix = await gw.criarPix({
@@ -117,9 +118,10 @@ export async function gerarCobranca(
 export async function confirmarPagamento(
   env: Env,
   cobrancaId: string,
-  origem: "webhook" | "simulador" | "reconciliacao",
+  origem: "webhook" | "simulador" | "reconciliacao" | "manual",
   pagaEmIso: string,
   diaPagamento: string,
+  manual?: { quem: string; motivo: string },
 ): Promise<"confirmado" | "ja_estava_paga" | "nao_encontrada"> {
   const cob = await env.DB.prepare(`SELECT * FROM cobrancas WHERE id = ?`).bind(cobrancaId).first<Cobranca>();
   if (!cob) return "nao_encontrada";
@@ -127,8 +129,10 @@ export async function confirmarPagamento(
   const prof = await env.DB.prepare(`SELECT * FROM profissionais WHERE id = ?`).bind(cob.profissional_id).first<ProfissionalCobranca>();
   if (!prof) return "nao_encontrada";
 
-  const baixa = await env.DB.prepare(`UPDATE cobrancas SET status = 'paga', paga_em = ? WHERE id = ? AND status != 'paga'`)
-    .bind(pagaEmIso, cob.id)
+  const baixa = await env.DB.prepare(
+    `UPDATE cobrancas SET status = 'paga', paga_em = ?, baixa_manual = ?, motivo = COALESCE(?, motivo) WHERE id = ? AND status != 'paga'`,
+  )
+    .bind(pagaEmIso, manual ? 1 : 0, manual?.motivo ?? null, cob.id)
     .run();
   if (baixa.meta.changes !== 1) return "ja_estava_paga";
 
@@ -138,11 +142,12 @@ export async function confirmarPagamento(
   const ancora = voltando ? Number(diaPagamento.slice(8, 10)) : prof.dia_ancora;
   const coberto = voltando ? somarMeses(diaPagamento, 1, ancora) : somarMeses(cob.vencimento, 1, ancora);
   const proximo = voltando || coberto > prof.proximo_vencimento ? coberto : prof.proximo_vencimento;
-  const origemHistorico = origem === "simulador" ? "webhook" : origem === "reconciliacao" ? "automatico" : "webhook";
+  const origemHistorico = origem === "manual" ? "socio" : origem === "reconciliacao" ? "automatico" : "webhook";
 
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE profissionais SET status = 'ativa', proximo_vencimento = ?, dia_ancora = ?, suspensa_em = NULL, cancelada_em = NULL, apagar_em = NULL, atualizada_em = ?
+      `UPDATE profissionais SET status = 'ativa', proximo_vencimento = ?, dia_ancora = ?, suspensa_em = NULL, cancelada_em = NULL, apagar_em = NULL,
+         cancelar_no_vencimento = 0, atualizada_em = ?
        WHERE id = ?`,
     ).bind(proximo, ancora, pagaEmIso, prof.id),
     // Outras cobranças pendentes do mesmo período ou de antes perdem o sentido.
@@ -155,7 +160,7 @@ export async function confirmarPagamento(
       ? [
           env.DB.prepare(
             `INSERT INTO historico_status (profissional_id, de, para, quando, origem, motivo) VALUES (?, ?, 'ativa', ?, ?, ?)`,
-          ).bind(prof.id, prof.status, pagaEmIso, origemHistorico, `Pix de ${(cob.valor_centavos / 100).toFixed(2).replace(".", ",")} recebido`),
+          ).bind(prof.id, prof.status, pagaEmIso, origemHistorico, manual ? `Marcado como pago: ${manual.motivo}` : `Pix de ${(cob.valor_centavos / 100).toFixed(2).replace(".", ",")} recebido`),
         ]
       : []),
   ]);
@@ -167,9 +172,9 @@ export async function confirmarPagamento(
       profissionalId: prof.id,
       antes: { status: prof.status, proximo_vencimento: prof.proximo_vencimento, dia_ancora: prof.dia_ancora },
       depois: { status: "ativa", proximo_vencimento: proximo, dia_ancora: ancora, cobranca: cob.id },
-      motivo: origem === "simulador" ? "pagamento simulado" : origem === "reconciliacao" ? "conferência diária" : null,
+      motivo: manual?.motivo ?? (origem === "simulador" ? "pagamento simulado" : origem === "reconciliacao" ? "conferência diária" : null),
     },
-    origem,
+    manual?.quem ?? origem,
   );
 
   const m = modelos.recibo(prof, cob.valor_centavos, cob.competencia, diaPagamento, proximo);

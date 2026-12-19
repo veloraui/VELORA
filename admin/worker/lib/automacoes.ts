@@ -4,14 +4,12 @@ import { confirmarPagamento, dadosEmailCobranca, gerarCobranca, type Cobranca, t
 import { enviarEmail } from "./email";
 import { modelos } from "./modelos-email";
 import { gateway } from "./pix";
-import { DIAS_CARENCIA, hojeRecife, somarDias, type Status } from "./regras";
+import { lerConfig } from "./config";
+import { hojeRecife, somarDias, type Status } from "./regras";
 
 // Automações diárias (Cron Trigger às 08:00 de Recife). Cada passo pode rodar de novo sem duplicar nada.
 // "hoje" vem de fora para o simulador do painel poder testar qualquer dia.
 
-const DIAS_ANTECEDENCIA = 3;
-const DIAS_SUSPENSA_ATE_CANCELAR = 30;
-const DIAS_RETENCAO = 120;
 
 export type Resumo = {
   dia: string;
@@ -19,13 +17,19 @@ export type Resumo = {
   emAtraso: number;
   suspensas: number;
   canceladas: number;
+  excluidas: number;
   cobrancasGeradas: number;
   cobrancasExpiradas: number;
   emails: number;
   erros: string[];
 };
 
-type Prof = ProfissionalCobranca & { fim_do_teste: string; suspensa_em: string | null };
+type Prof = ProfissionalCobranca & {
+  fim_do_teste: string;
+  suspensa_em: string | null;
+  cancelar_no_vencimento: number;
+  apagar_em: string | null;
+};
 
 export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "simulador"): Promise<Resumo> {
   // Na simulação, as datas gravadas usam o meio-dia do dia simulado; no cron, a hora real.
@@ -36,11 +40,14 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
     emAtraso: 0,
     suspensas: 0,
     canceladas: 0,
+    excluidas: 0,
     cobrancasGeradas: 0,
     cobrancasExpiradas: 0,
     emails: 0,
     erros: [],
   };
+  const cfg = await lerConfig(env);
+  const DIAS_CARENCIA = cfg.dias_carencia;
   const execucao = await env.DB.prepare(`INSERT INTO execucoes_automacoes (dia, origem, inicio) VALUES (?, ?, ?) RETURNING id`)
     .bind(hoje, origem, new Date().toISOString())
     .first<{ id: number }>();
@@ -100,8 +107,26 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
     }
   }
 
-  // 2. Um dia depois do vencimento sem pagamento: Em atraso.
-  for (const prof of await listar(`SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa') AND proximo_vencimento < ?`, hoje)) {
+  // 2a. Pediu para cancelar: no dia do vencimento seguinte, vira Cancelada sem gerar cobrança.
+  for (const prof of await listar(
+    `SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa') AND cancelar_no_vencimento = 1 AND proximo_vencimento <= ?`,
+    hoje,
+  )) {
+    await tentar(`Cancelamento pedido por ${prof.nome}`, async () => {
+      await mudarStatus(prof, "cancelada", "Cancelamento pedido, no fim do período pago", ", cancelada_em = ?, apagar_em = ?, cancelar_no_vencimento = 0", [
+        agoraIso,
+        somarDias(hoje, cfg.dias_retencao),
+      ]);
+      await env.DB.prepare(`UPDATE cobrancas SET status = 'cancelada' WHERE profissional_id = ? AND status = 'pendente'`).bind(prof.id).run();
+      r.canceladas++;
+    });
+  }
+
+  // 2b. Um dia depois do vencimento sem pagamento: Em atraso.
+  for (const prof of await listar(
+    `SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa') AND cancelar_no_vencimento = 0 AND proximo_vencimento < ?`,
+    hoje,
+  )) {
     await tentar(`Atraso de ${prof.nome}`, async () => {
       await mudarStatus(prof, "em_atraso", `Vencimento de ${prof.proximo_vencimento.split("-").reverse().join("/")} sem pagamento`);
       r.emAtraso++;
@@ -122,16 +147,31 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
     });
   }
 
-  // 4. Depois de 30 dias suspensa: Cancelada, com os dados guardados por 120 dias.
+  // 4. Depois de N dias suspensa (30 por padrão): Cancelada, com os dados guardados por 120 dias.
   for (const prof of await listar(`SELECT * FROM profissionais WHERE status = 'suspensa' AND suspensa_em IS NOT NULL`)) {
     const diaSuspensao = hojeRecife(new Date(prof.suspensa_em!));
-    if (hoje < somarDias(diaSuspensao, DIAS_SUSPENSA_ATE_CANCELAR)) continue;
+    if (hoje < somarDias(diaSuspensao, cfg.dias_suspensa_ate_cancelar)) continue;
     await tentar(`Cancelamento de ${prof.nome}`, async () => {
-      await mudarStatus(prof, "cancelada", `${DIAS_SUSPENSA_ATE_CANCELAR} dias suspensa`, ", cancelada_em = ?, apagar_em = ?", [
+      await mudarStatus(prof, "cancelada", `${cfg.dias_suspensa_ate_cancelar} dias suspensa`, ", cancelada_em = ?, apagar_em = ?", [
         agoraIso,
-        somarDias(hoje, DIAS_RETENCAO),
+        somarDias(hoje, cfg.dias_retencao),
       ]);
       r.canceladas++;
+    });
+  }
+
+  // 4b. Fim da retenção: apaga de vez os dados pessoais. Ficam os valores pagos (contabilidade) e o hash do CPF.
+  for (const prof of await listar(
+    `SELECT * FROM profissionais WHERE status = 'cancelada' AND excluida_em IS NULL AND apagar_em IS NOT NULL AND apagar_em <= ?`,
+    hoje,
+  )) {
+    await tentar(`Exclusão de ${prof.id}`, async () => {
+      await excluirDados(env, prof.id, agoraIso);
+      await registrarSistema(env, "conta_excluida", {
+        profissionalId: prof.id,
+        motivo: `Fim da retenção (apagar em ${prof.apagar_em!.split("-").reverse().join("/")})`,
+      }, origem);
+      r.excluidas++;
     });
   }
 
@@ -139,10 +179,10 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
   const expiradas = await env.DB.prepare(`UPDATE cobrancas SET status = 'expirada' WHERE status = 'pendente' AND valida_ate < ?`).bind(hoje).run();
   r.cobrancasExpiradas = expiradas.meta.changes;
 
-  // 6. Gerar o Pix 3 dias antes do vencimento (ou logo, se o vencimento já estiver perto) e mandar por e-mail.
+  // 6. Gerar o Pix alguns dias antes do vencimento (3 por padrão, ou logo, se já estiver perto) e mandar por e-mail.
   for (const prof of await listar(
-    `SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa', 'em_atraso') AND proximo_vencimento <= ?`,
-    somarDias(hoje, DIAS_ANTECEDENCIA),
+    `SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa', 'em_atraso') AND cancelar_no_vencimento = 0 AND proximo_vencimento <= ?`,
+    somarDias(hoje, cfg.dias_antecedencia),
   )) {
     // Em atraso só ganha Pix se o vencimento ainda estiver dentro da carência.
     if (somarDias(prof.proximo_vencimento, DIAS_CARENCIA) < hoje) continue;
@@ -154,7 +194,7 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
   }
 
   // 7. Lembrete no dia do vencimento.
-  for (const prof of await listar(`SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa') AND proximo_vencimento = ?`, hoje)) {
+  for (const prof of await listar(`SELECT * FROM profissionais WHERE status IN ('em_teste', 'ativa') AND cancelar_no_vencimento = 0 AND proximo_vencimento = ?`, hoje)) {
     await tentar(`Lembrete de ${prof.nome}`, async () => {
       const cob = await cobrancaPendente(prof.id, hoje);
       if (cob) await email(`vence_hoje:${prof.id}:${hoje}`, prof, modelos.venceHoje(prof, dadosEmailCobranca(cob)));
@@ -163,9 +203,9 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
 
   // 8. Avisos de fim do teste, 3 dias e 1 dia antes.
   for (const dias of [3, 1]) {
-    for (const prof of await listar(`SELECT * FROM profissionais WHERE status = 'em_teste' AND fim_do_teste = ?`, somarDias(hoje, dias))) {
+    for (const prof of await listar(`SELECT * FROM profissionais WHERE status = 'em_teste' AND cancelar_no_vencimento = 0 AND fim_do_teste = ?`, somarDias(hoje, dias))) {
       await tentar(`Aviso de fim do teste de ${prof.nome}`, () =>
-        email(`fim_teste_${dias}:${prof.id}:${prof.fim_do_teste}`, prof, modelos.fimDoTeste(prof, dias, prof.fim_do_teste)),
+        email(`fim_teste_${dias}:${prof.id}:${prof.fim_do_teste}`, prof, modelos.fimDoTeste(prof, dias, prof.fim_do_teste, cfg.preco_centavos)),
       );
     }
   }
@@ -175,4 +215,25 @@ export async function rodarAutomacoes(env: Env, hoje: string, origem: "cron" | "
     .run();
   await registrarSistema(env, "automacoes_rodadas", { depois: r, motivo: `dia ${hoje.split("-").reverse().join("/")}` }, origem);
   return r;
+}
+
+/**
+ * Exclusão definitiva (LGPD): apaga nome, e-mail, CPF, telefone, anotações e e-mails enviados.
+ * A linha fica só com o status, as datas e as cobranças (valor, data, ID do Mercado Pago), sem dados pessoais.
+ */
+export async function excluirDados(env: Env, profissionalId: string, agoraIso: string): Promise<void> {
+  const curto = profissionalId.slice(0, 8);
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE profissionais SET nome = 'Conta excluída', email = ?, cpf = ?, telefone = NULL, slug = ?,
+         excluida_em = ?, atualizada_em = ? WHERE id = ? AND excluida_em IS NULL`,
+    ).bind(`excluida-${profissionalId}@excluida.invalid`, `excluida-${profissionalId}`, `excluida-${curto}-${profissionalId.slice(-4)}`, agoraIso, agoraIso, profissionalId),
+    env.DB.prepare(`DELETE FROM anotacoes WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`DELETE FROM emails WHERE profissional_id = ?`).bind(profissionalId),
+    env.DB.prepare(`UPDATE historico_status SET motivo = NULL WHERE profissional_id = ? AND origem = 'socio'`).bind(profissionalId),
+    env.DB.prepare(
+      `UPDATE cobrancas SET pix_copia_cola = NULL, pix_qr_base64 = NULL, pix_link = NULL,
+         status = CASE WHEN status = 'pendente' THEN 'cancelada' ELSE status END WHERE profissional_id = ?`,
+    ).bind(profissionalId),
+  ]);
 }

@@ -6,6 +6,7 @@ import { rodarAutomacoes } from "../lib/automacoes";
 import { confirmarPagamento, dadosEmailCobranca, gerarCobranca, type Cobranca, type ProfissionalCobranca } from "../lib/cobranca";
 import { enviarEmail } from "../lib/email";
 import { modelos } from "../lib/modelos-email";
+import { lerConfig } from "../lib/config";
 import { hojeRecife } from "../lib/regras";
 
 // Rotas da Fase 3 que exigem sessão: cobrança manual, caixa de saída e simulador (só no computador).
@@ -22,14 +23,21 @@ async function corpo(c: Context<AppEnv>): Promise<Record<string, unknown>> {
   }
 }
 
-rotas.get("/config", (c) =>
-  c.json({ pagamentos: modoPagamentos(c.env), emails: modoEmails(c.env), simulador: c.env.AMBIENTE === "local", hoje: hojeRecife() }),
+rotas.get("/config", async (c) =>
+  c.json({
+    pagamentos: modoPagamentos(c.env),
+    emails: modoEmails(c.env),
+    simulador: c.env.AMBIENTE === "local",
+    hoje: hojeRecife(),
+    regras: await lerConfig(c.env),
+  }),
 );
 
 // Cobrança manual (fora do calendário), por exemplo para reativar uma conta suspensa.
 rotas.post("/profissionais/:id/cobrancas", async (c) => {
   const prof = await c.env.DB.prepare(`SELECT * FROM profissionais WHERE id = ?`).bind(c.req.param("id")).first<ProfissionalCobranca>();
   if (!prof) return erro(c, 404, "Profissional não encontrada.");
+  if ((prof as { excluida_em?: string | null }).excluida_em) return erro(c, 409, "Essa conta foi excluída de vez.");
   const b = await corpo(c);
   const motivo = typeof b.motivo === "string" ? b.motivo.trim().slice(0, 500) : "";
   if (motivo.length < 3) return erro(c, 400, "Escreva o motivo da cobrança manual.");

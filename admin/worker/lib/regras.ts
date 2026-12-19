@@ -1,7 +1,7 @@
 // Regras de negócio puras (sem banco), usadas pela API e cobertas por testes.
 
 export const FUSO = "America/Recife";
-// Vai para a tabela de configurações na Fase 4.
+// Valores padrão. Os que valem de verdade ficam na tabela configuracoes (worker/lib/config.ts).
 export const DIAS_TESTE = 10;
 export const DIAS_CARENCIA = 5;
 
@@ -58,7 +58,7 @@ export function slugDe(texto: string): string {
 export function problemaNoSlug(slug: string): string | null {
   if (slug.length < 3 || slug.length > 40) return "O endereço precisa ter de 3 a 40 caracteres.";
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return "Use só letras minúsculas sem acento, números e hífen.";
-  if (SLUGS_RESERVADOS.has(slug)) return "Esse endereço é reservado pelo Vélora.";
+  if (SLUGS_RESERVADOS.has(slug) || slug.startsWith("excluida-")) return "Esse endereço é reservado pelo Vélora.";
   return null;
 }
 
@@ -96,8 +96,8 @@ export function somarMeses(iso: string, meses: number, diaAncora: number): strin
 }
 
 /** Datas de uma profissional que começa hoje. Sem teste grátis, a primeira mensalidade vence hoje. */
-export function datasIniciais(hoje: string, comTeste: boolean) {
-  const fimDoTeste = comTeste ? somarDias(hoje, DIAS_TESTE) : hoje;
+export function datasIniciais(hoje: string, comTeste: boolean, diasTeste = DIAS_TESTE) {
+  const fimDoTeste = comTeste ? somarDias(hoje, diasTeste) : hoje;
   return {
     fimDoTeste,
     diaAncora: Number(fimDoTeste.slice(8, 10)),

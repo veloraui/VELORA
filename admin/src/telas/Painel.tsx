@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   Activity,
   KeyRound,
@@ -22,9 +22,13 @@ import { NovaProfissional } from "./NovaProfissional";
 import { Ficha } from "./Ficha";
 import { ir, useRota } from "../rota";
 import { Emails } from "./Emails";
-import { CartaoSimulador, type Config } from "../simulador";
+import { CartaoSimulador, useDiaSimulado, type Config } from "../simulador";
+import { Financeiro } from "./Financeiro";
+import { Configuracoes } from "./Configuracoes";
+import { Dashboard } from "./Dashboard";
 
-type Aba = "inicio" | "profissionais" | "emails" | "auditoria";
+type Aba = "inicio" | "profissionais" | "financeiro" | "emails" | "auditoria" | "configuracoes";
+const ABAS: Aba[] = ["inicio", "profissionais", "financeiro", "emails", "auditoria", "configuracoes"];
 type Eu = { email: string; emailAccess: string | null; codigosRecuperacaoRestantes: number };
 type Resumo = {
   entradas: number;
@@ -38,21 +42,22 @@ type Icone = ComponentType<{ className?: string; strokeWidth?: number }>;
 const MENU: { id: Aba | null; rotulo: string; icone: Icone }[] = [
   { id: "inicio", rotulo: "Início", icone: LayoutDashboard },
   { id: "profissionais", rotulo: "Profissionais", icone: Users },
-  { id: null, rotulo: "Financeiro", icone: Wallet },
+  { id: "financeiro", rotulo: "Financeiro", icone: Wallet },
   { id: "emails", rotulo: "E-mails", icone: Mail },
   { id: "auditoria", rotulo: "Auditoria", icone: ScrollText },
-  { id: null, rotulo: "Configurações", icone: Settings },
+  { id: "configuracoes", rotulo: "Configurações", icone: Settings },
 ];
 
 export function Painel({ aoSair }: { aoSair: () => void }) {
   const rota = useRota();
-  const aba = (["inicio", "profissionais", "emails", "auditoria"].includes(rota[0]) ? rota[0] : "inicio") as Aba;
+  const aba = (ABAS.includes(rota[0] as Aba) ? rota[0] : "inicio") as Aba;
   const [menuAberto, setMenuAberto] = useState(false);
   const [eu, setEu] = useState<Eu | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
-  useEffect(() => {
+  const carregarConfig = useCallback(() => {
     api<Config>("/config").then(setConfig).catch(() => {});
   }, []);
+  useEffect(carregarConfig, [carregarConfig]);
   const [aviso] = useState(() => sessionStorage.getItem("aviso"));
   useEffect(() => sessionStorage.removeItem("aviso"), []);
 
@@ -135,16 +140,21 @@ export function Painel({ aoSair }: { aoSair: () => void }) {
         {aviso && <p className="vidro entrar-suave mb-4 rounded-2xl px-4 py-3 text-sm">{aviso}</p>}
         {eu && eu.codigosRecuperacaoRestantes <= 3 && (
           <p className="mb-4 rounded-2xl bg-red-50/90 border border-red-200 text-red-800 px-4 py-3 text-sm">
-            Restam só {eu.codigosRecuperacaoRestantes} códigos de recuperação. Gerar novos chega com a tela de
-            Configurações.
+            Restam só {eu.codigosRecuperacaoRestantes} códigos de recuperação.{" "}
+            <a href="#/configuracoes" className="font-semibold underline">
+              Gere novos em Configurações
+            </a>
+            .
           </p>
         )}
         {aba === "inicio" && <Inicio eu={eu} config={config} aoExpirar={aoSair} irParaAuditoria={() => ir("auditoria")} />}
+        {aba === "financeiro" && <Financeiro config={config} aoExpirar={aoSair} />}
+        {aba === "configuracoes" && <Configuracoes aoExpirar={aoSair} aoMudarRegras={carregarConfig} />}
         {aba === "emails" && <Emails aoExpirar={aoSair} />}
         {aba === "auditoria" && <Auditoria aoExpirar={aoSair} />}
         {aba === "profissionais" &&
           (rota[1] === "novo" ? (
-            <NovaProfissional aoExpirar={aoSair} />
+            <NovaProfissional config={config} aoExpirar={aoSair} />
           ) : rota[1] ? (
             <Ficha key={rota[1]} id={rota[1]} config={config} aoExpirar={aoSair} />
           ) : (
@@ -167,10 +177,6 @@ const hoje = () =>
     new Date(),
   );
 
-const PROXIMAS_FASES = [
-  "Dashboard, financeiro e configurações",
-  "Ver como a profissional",
-];
 
 function Inicio({
   eu,
@@ -191,7 +197,7 @@ function Inicio({
       .catch((e) => e instanceof ErroApi && e.status === 401 && aoExpirar());
   }, [aoExpirar]);
 
-  const fasesProntas = 3;
+  const diaSimulado = useDiaSimulado(config);
   const numeros: { rotulo: string; valor: number | string; detalhe: string; icone: Icone; destaque?: boolean }[] = [
     { rotulo: "Entradas", valor: resumo?.entradas ?? "–", detalhe: "últimos 7 dias", icone: LogIn },
     { rotulo: "Tentativas erradas", valor: resumo?.erros ?? "–", detalhe: "últimos 7 dias", icone: Activity },
@@ -225,34 +231,23 @@ function Inicio({
 
       {config?.simulador && <CartaoSimulador config={config} aoExpirar={aoExpirar} />}
 
+      <Dashboard dia={diaSimulado} aoExpirar={aoExpirar} />
+
       <div className="grid gap-5 xl:grid-cols-3 mb-5">
-        <section className="vidro-marinho rounded-3xl p-6 sm:p-7 xl:col-span-2 flex flex-col sm:flex-row gap-6 items-start sm:items-center">
-          <div className="flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-amarelo mb-4">
-              <ShieldCheck className="w-3.5 h-3.5" /> Fases 1, 2 e 3 prontas
-            </span>
-            <h2 className="font-titulo text-3xl sm:text-4xl font-semibold leading-tight mb-2">
-              O painel está <em className="text-amarelo">protegido</em>
-            </h2>
-            <p className="text-sm text-white/70 max-w-md mb-5">
-              Login único com senha forte e 2FA, sessão de até 8 horas e cada acesso registrado na auditoria.
-            </p>
-            <div className="flex flex-wrap gap-6 text-sm">
-              <div>
-                <p className="text-2xl font-semibold">2FA</p>
-                <p className="text-white/60 text-xs">obrigatório</p>
+        <section className="vidro rounded-3xl p-5 xl:col-span-2">
+          <h3 className="font-semibold mb-3 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-dourado-escuro" /> Segurança do painel
+          </h3>
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+            {numeros.map(({ rotulo, valor, detalhe, icone: I, destaque }) => (
+              <div key={rotulo} className={`rounded-2xl p-4 ${destaque ? "vidro-marinho" : "bg-white/60"}`}>
+                <I className={`w-[18px] h-[18px] mb-2 ${destaque ? "text-amarelo" : "text-dourado-escuro"}`} />
+                <p className="text-2xl font-semibold">{valor}</p>
+                <p className="text-sm font-medium">{rotulo}</p>
+                <p className={`text-xs ${destaque ? "text-white/60" : "text-marinho/50"}`}>{detalhe}</p>
               </div>
-              <div>
-                <p className="text-2xl font-semibold">8 h</p>
-                <p className="text-white/60 text-xs">sessão máxima</p>
-              </div>
-              <div>
-                <p className="text-2xl font-semibold">15 min</p>
-                <p className="text-white/60 text-xs">bloqueio após 5 erros</p>
-              </div>
-            </div>
+            ))}
           </div>
-          <div className="self-center"><Anel valor={fasesProntas / 5} rotulo={`${fasesProntas} de 5 fases`} tamanho={128} /></div>
         </section>
 
         <section className="vidro rounded-3xl p-5">
@@ -273,34 +268,6 @@ function Inicio({
           </ul>
         </section>
       </div>
-
-      <div className="grid gap-4 grid-cols-2 xl:grid-cols-4 mb-5">
-        {numeros.map(({ rotulo, valor, detalhe, icone: I, destaque }) => (
-          <section
-            key={rotulo}
-            className={`rounded-3xl p-5 transition hover:-translate-y-0.5 ${destaque ? "vidro-marinho" : "vidro"}`}
-          >
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-4 ${destaque ? "bg-white/10" : "bg-white/80"}`}>
-              <I className={`w-[18px] h-[18px] ${destaque ? "text-amarelo" : "text-dourado-escuro"}`} />
-            </div>
-            <p className="text-3xl font-semibold">{valor}</p>
-            <p className="text-sm font-medium">{rotulo}</p>
-            <p className={`text-xs ${destaque ? "text-white/60" : "text-marinho/50"}`}>{detalhe}</p>
-          </section>
-        ))}
-      </div>
-
-      <section className="vidro rounded-3xl p-5">
-        <h3 className="font-semibold mb-3">Próximas fases</h3>
-        <div className="grid gap-2 sm:grid-cols-2 text-sm">
-          {PROXIMAS_FASES.map((f, i) => (
-            <div key={f} className="rounded-xl bg-white/60 px-3 py-2.5 flex gap-2">
-              <span className="font-semibold text-dourado-escuro">{i + 4}</span>
-              <span className="text-marinho/75">{f}</span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

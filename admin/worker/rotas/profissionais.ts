@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import type { AppEnv } from "../env";
 import { registrar } from "../lib/auditoria";
+import { lerConfig } from "../lib/config";
 import { hashCpf } from "../lib/cripto";
 import {
   cpfValido,
@@ -9,6 +10,8 @@ import {
   emailValido,
   hojeRecife,
   problemaNoSlug,
+  somarDias,
+  somarMeses,
   slugDe,
   somenteDigitos,
   STATUS,
@@ -33,6 +36,8 @@ type Profissional = {
   suspensa_em: string | null;
   cancelada_em: string | null;
   apagar_em: string | null;
+  cancelar_no_vencimento: number;
+  excluida_em: string | null;
   criada_em: string;
   atualizada_em: string;
 };
@@ -174,7 +179,7 @@ rotas.post("/", async (c) => {
 
   const agora = new Date().toISOString();
   const hoje = hojeRecife();
-  const datas = datasIniciais(hoje, !semTeste);
+  const datas = datasIniciais(hoje, !semTeste, (await lerConfig(c.env)).dias_teste);
   const id = crypto.randomUUID();
 
   await c.env.DB.batch([
@@ -226,7 +231,7 @@ rotas.get("/:id", async (c) => {
       .bind(id)
       .all(),
     c.env.DB.prepare(
-      `SELECT id, tipo, competencia, valor_centavos, vencimento, valida_ate, status, gateway, pix_copia_cola, pix_link, paga_em, motivo, criada_em
+      `SELECT id, tipo, competencia, valor_centavos, vencimento, valida_ate, status, gateway, pix_copia_cola, pix_link, paga_em, baixa_manual, motivo, criada_em
        FROM cobrancas WHERE profissional_id = ? ORDER BY criada_em DESC`,
     )
       .bind(id)
@@ -239,6 +244,7 @@ rotas.post("/:id/editar", async (c) => {
   const id = c.req.param("id");
   const p = await buscarPorId(c, id);
   if (!p) return erro(c, 404, "Profissional não encontrada.");
+  if (p.excluida_em) return erro(c, 409, "Essa conta foi excluída de vez e não pode mais ser alterada.");
   const dados = await validarDados(c, await corpo(c), id);
   if (typeof dados === "string") return erro(c, 400, dados);
 
@@ -280,6 +286,7 @@ async function mudarStatus(c: Context<AppEnv>, p: Profissional, para: Status, mo
 rotas.post("/:id/suspender", async (c) => {
   const p = await buscarPorId(c, c.req.param("id"));
   if (!p) return erro(c, 404, "Profissional não encontrada.");
+  if (p.excluida_em) return erro(c, 409, "Essa conta foi excluída de vez e não pode mais ser alterada.");
   const motivo = texto((await corpo(c)).motivo, 500);
   if (motivo.length < 3) return erro(c, 400, "Escreva o motivo da suspensão.");
   if (p.status === "suspensa") return erro(c, 409, "Ela já está suspensa.");
@@ -293,6 +300,7 @@ rotas.post("/:id/suspender", async (c) => {
 rotas.post("/:id/reativar", async (c) => {
   const p = await buscarPorId(c, c.req.param("id"));
   if (!p) return erro(c, 404, "Profissional não encontrada.");
+  if (p.excluida_em) return erro(c, 409, "Essa conta foi excluída de vez e não pode mais ser alterada.");
   const motivo = texto((await corpo(c)).motivo, 500);
   if (motivo.length < 3) return erro(c, 400, "Escreva o motivo da reativação.");
   if (p.status !== "suspensa") return erro(c, 409, "Só uma conta suspensa pode ser reativada.");
@@ -316,6 +324,7 @@ rotas.post("/:id/reativar", async (c) => {
 rotas.post("/:id/anotacoes", async (c) => {
   const p = await buscarPorId(c, c.req.param("id"));
   if (!p) return erro(c, 404, "Profissional não encontrada.");
+  if (p.excluida_em) return erro(c, 409, "Essa conta foi excluída de vez e não pode mais ser alterada.");
   const b = await corpo(c);
   const textoAnotacao = texto(b.texto, 2000);
   if (!textoAnotacao) return erro(c, 400, "Escreva a anotação.");
@@ -326,6 +335,118 @@ rotas.post("/:id/anotacoes", async (c) => {
     .run();
   await registrar(c, "anotacao_criada", { profissionalId: p.id, motivo: autor ? `por ${autor}` : null });
   return c.json({ ok: true }, 201);
+});
+
+// ---------- Ações manuais da Fase 4 ----------
+
+const carregar = async (c: Context<AppEnv>) => {
+  const p = await buscarPorId(c, c.req.param("id") ?? "");
+  if (!p) return { falha: erro(c, 404, "Profissional não encontrada.") };
+  if (p.excluida_em) return { falha: erro(c, 409, "Essa conta foi excluída de vez e não pode mais ser alterada.") };
+  return { p };
+};
+const inteiro = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN);
+const dataBr = (iso: string) => iso.split("-").reverse().join("/");
+// Estender teste: empurra o fim do teste e o vencimento passa a ser o novo fim (novo dia âncora).
+rotas.post("/:id/estender-teste", async (c) => {
+  const { p, falha } = await carregar(c);
+  if (!p) return falha;
+  const b = await corpo(c);
+  const dias = inteiro(b.dias);
+  const motivo = texto(b.motivo, 500);
+  if (!Number.isInteger(dias) || dias < 1 || dias > 60) return erro(c, 400, "Escolha de 1 a 60 dias.");
+  if (motivo.length < 3) return erro(c, 400, "Escreva o motivo.");
+  if (p.status !== "em_teste") return erro(c, 409, "Só dá para estender o teste de quem ainda está Em teste.");
+
+  const fim = somarDias(p.fim_do_teste, dias);
+  const agora = new Date().toISOString();
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `UPDATE profissionais SET fim_do_teste = ?, dia_ancora = ?, proximo_vencimento = ?, atualizada_em = ? WHERE id = ?`,
+    ).bind(fim, Number(fim.slice(8, 10)), fim, agora, p.id),
+    // Um Pix já gerado para o fim antigo do teste deixa de valer.
+    c.env.DB.prepare(`UPDATE cobrancas SET status = 'cancelada' WHERE profissional_id = ? AND status = 'pendente'`).bind(p.id),
+  ]);
+  await registrar(c, "teste_estendido", {
+    profissionalId: p.id,
+    antes: { fim_do_teste: p.fim_do_teste, proximo_vencimento: p.proximo_vencimento },
+    depois: { fim_do_teste: fim, proximo_vencimento: fim, dias },
+    motivo,
+  });
+  return c.json({ ok: true, fimDoTeste: fim });
+});
+
+// Cortesia: N meses sem cobrança. O vencimento avança N meses no mesmo dia âncora e a conta fica Ativa.
+rotas.post("/:id/cortesia", async (c) => {
+  const { p, falha } = await carregar(c);
+  if (!p) return falha;
+  const b = await corpo(c);
+  const meses = inteiro(b.meses);
+  const motivo = texto(b.motivo, 500);
+  if (!Number.isInteger(meses) || meses < 1 || meses > 12) return erro(c, 400, "Escolha de 1 a 12 meses.");
+  if (motivo.length < 3) return erro(c, 400, "Escreva o motivo.");
+  if (!["em_teste", "ativa", "em_atraso"].includes(p.status)) {
+    return erro(c, 409, "Cortesia só vale para quem está Em teste, Ativa ou Em atraso. Para uma suspensa, reative antes.");
+  }
+
+  const proximo = somarMeses(p.proximo_vencimento, meses, p.dia_ancora);
+  const agora = new Date().toISOString();
+  const texto_ = `Cortesia de ${meses} ${meses === 1 ? "mês" : "meses"}: ${motivo}`;
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE profissionais SET status = 'ativa', proximo_vencimento = ?, atualizada_em = ? WHERE id = ?`).bind(
+      proximo,
+      agora,
+      p.id,
+    ),
+    c.env.DB.prepare(`UPDATE cobrancas SET status = 'cancelada' WHERE profissional_id = ? AND status = 'pendente' AND vencimento < ?`).bind(
+      p.id,
+      proximo,
+    ),
+    ...(p.status !== "ativa"
+      ? [
+          c.env.DB.prepare(
+            `INSERT INTO historico_status (profissional_id, de, para, quando, origem, motivo) VALUES (?, ?, 'ativa', ?, 'socio', ?)`,
+          ).bind(p.id, p.status, agora, texto_),
+        ]
+      : []),
+  ]);
+  await registrar(c, "cortesia_dada", {
+    profissionalId: p.id,
+    antes: { status: p.status, proximo_vencimento: p.proximo_vencimento },
+    depois: { status: "ativa", proximo_vencimento: proximo, meses },
+    motivo,
+  });
+  return c.json({ ok: true, proximoVencimento: proximo });
+});
+
+// Cancelamento pedido pela profissional: usa até o fim do período pago e cancela no vencimento.
+rotas.post("/:id/cancelamento", async (c) => {
+  const { p, falha } = await carregar(c);
+  if (!p) return falha;
+  const b = await corpo(c);
+  const motivo = texto(b.motivo, 500);
+  if (motivo.length < 3) return erro(c, 400, "Escreva o motivo.");
+  if (b.desfazer === true) {
+    if (!p.cancelar_no_vencimento) return erro(c, 409, "Não há cancelamento agendado.");
+    await c.env.DB.prepare(`UPDATE profissionais SET cancelar_no_vencimento = 0, atualizada_em = ? WHERE id = ?`)
+      .bind(new Date().toISOString(), p.id)
+      .run();
+    await registrar(c, "cancelamento_desfeito", { profissionalId: p.id, motivo });
+    return c.json({ ok: true });
+  }
+  if (p.status !== "em_teste" && p.status !== "ativa") return erro(c, 409, "Só dá para agendar o cancelamento de quem está Em teste ou Ativa.");
+  if (p.cancelar_no_vencimento) return erro(c, 409, "O cancelamento já está agendado.");
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE profissionais SET cancelar_no_vencimento = 1, atualizada_em = ? WHERE id = ?`).bind(new Date().toISOString(), p.id),
+    // O Pix do próximo vencimento, se já saiu, deixa de valer.
+    c.env.DB.prepare(`UPDATE cobrancas SET status = 'cancelada' WHERE profissional_id = ? AND status = 'pendente'`).bind(p.id),
+  ]);
+  await registrar(c, "cancelamento_agendado", {
+    profissionalId: p.id,
+    depois: { cancela_em: p.proximo_vencimento },
+    motivo: `${motivo} (cancela em ${dataBr(p.proximo_vencimento)})`,
+  });
+  return c.json({ ok: true, cancelaEm: p.proximo_vencimento });
 });
 
 export default rotas;

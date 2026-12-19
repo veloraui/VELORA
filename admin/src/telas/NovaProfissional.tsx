@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, CircleX } from "lucide-react";
-import { api, dia, ErroApi, mascararCpf, mascararTelefone } from "../api";
+import { api, dia, ErroApi, mascararCpf, mascararTelefone, reais } from "../api";
 import { ir } from "../rota";
 import { Botao, Campo, Erro } from "../ui";
-import { cpfValido, datasIniciais, DIAS_CARENCIA, hojeRecife, slugDe, somarDias } from "../../worker/lib/regras";
+import { cpfValido, datasIniciais, DIAS_CARENCIA, DIAS_TESTE, hojeRecife, slugDe, somarDias } from "../../worker/lib/regras";
+import type { Config } from "../simulador";
 
 export type Dados = { nome: string; email: string; telefone: string; slug: string };
 
@@ -88,7 +89,7 @@ export function CamposDados({
   );
 }
 
-export function NovaProfissional({ aoExpirar }: { aoExpirar: () => void }) {
+export function NovaProfissional({ config, aoExpirar }: { config: Config | null; aoExpirar: () => void }) {
   const [dados, setDados] = useState<Dados>({ nome: "", email: "", telefone: "", slug: "" });
   const [slugManual, setSlugManual] = useState(false);
   const [cpf, setCpf] = useState("");
@@ -99,7 +100,8 @@ export function NovaProfissional({ aoExpirar }: { aoExpirar: () => void }) {
 
   const cpfCompleto = cpf.replace(/\D/g, "").length === 11;
   const cpfOk = cpfCompleto && cpfValido(cpf);
-  const datas = datasIniciais(hojeRecife(), !semTeste);
+  const regras = config?.regras;
+  const datas = datasIniciais(hojeRecife(), !semTeste, regras?.dias_teste ?? DIAS_TESTE);
 
   async function cadastrar(e: FormEvent) {
     e.preventDefault();
@@ -160,12 +162,12 @@ export function NovaProfissional({ aoExpirar }: { aoExpirar: () => void }) {
               <dd className="text-lg font-semibold">{dia(datas.fimDoTeste)}</dd>
             </div>
             <div>
-              <dt className="text-white/60">Mensalidade de R$ 69,90 vence</dt>
+              <dt className="text-white/60">Mensalidade de {reais(regras?.preco_centavos ?? 6990)} vence</dt>
               <dd className="text-lg font-semibold">todo dia {datas.diaAncora}</dd>
             </div>
             <div>
               <dt className="text-white/60">Carência do 1º vencimento</dt>
-              <dd className="font-semibold">até {dia(somarDias(datas.fimDoTeste, DIAS_CARENCIA))}</dd>
+              <dd className="font-semibold">até {dia(somarDias(datas.fimDoTeste, regras?.dias_carencia ?? DIAS_CARENCIA))}</dd>
             </div>
           </dl>
           <p className="text-xs text-white/50 mt-4">
