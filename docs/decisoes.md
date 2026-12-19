@@ -55,6 +55,12 @@ nail designers e outros). Cada profissional aluga o app, que fica com a marca de
 | Vencimento | Mensal, **na data em que o teste terminou**. Nos dias 29 a 31, meses curtos usam o último dia do mês |
 | Carência | **5 dias** após o vencimento, depois a conta é suspensa |
 | Reativação | Imediata ao pagar (confirmação automática do Mercado Pago) |
+| Cadastro | Pela própria profissional no site **e** pelos sócios no admin |
+| Fim do teste sem pagamento | Entra na carência de 5 dias, como qualquer vencimento |
+| Conta suspensa | Não gera novas cobranças. Volta pagando **uma** mensalidade |
+| Suspensa → Cancelada | Após **30 dias** suspensa |
+| Cancelamento a pedido | A profissional pode pedir. Usa até o fim do período já pago e depois a conta é cancelada |
+| Volta após cancelar | Possível nos 120 dias de retenção, pagando uma mensalidade |
 
 Ciclo de vida: `Em teste` → `Ativa` → `Em atraso` (carência) → `Suspensa` → `Cancelada`.
 
@@ -70,13 +76,14 @@ vencimento e enviada por e-mail. O Mercado Pago avisa o sistema quando é paga.
 ## 5. Painel admin
 
 - **Acesso:** um único login compartilhado pelos sócios, com e-mail da empresa e **2FA obrigatório**.
+  O Cloudflare Access também usa só o e-mail da empresa, sem logins individuais.
 - **Telas do MVP:** login, dashboard, lista de profissionais, ficha da profissional, financeiro
   (com exportação CSV), configurações e auditoria.
 - **Depois:** comunicados para todas as profissionais e central de suporte.
 - **Ações na ficha:** suspender/reativar, estender teste, dar cortesia, gerar cobrança manual,
   marcar como pago manualmente (com motivo), enviar redefinição de senha, anotações internas.
 - **"Ver como a profissional":** somente leitura por padrão, faixa de aviso visível, cada acesso
-  registrado na auditoria e previsto nos Termos de Uso.
+  registrado na auditoria e previsto nos Termos de Uso. Sem aviso à profissional no MVP.
 - **Automações diárias:** aviso de fim de teste, geração de cobranças, mudança para atraso,
   suspensão após a carência, reativação ao pagar.
 
@@ -85,6 +92,8 @@ vencimento e enviada por e-mail. O Mercado Pago avisa o sistema quando é paga.
 - Isolamento total entre profissionais.
 - Nunca armazenar dados de cartão.
 - Após o cancelamento, os dados ficam guardados por **120 dias** e depois são **apagados de vez**.
+- Após a exclusão, ficam só os registros de pagamento sem dados pessoais, para a contabilidade
+  (prazo a confirmar com o contador).
 - Documentos necessários: Termos de Uso, Política de Privacidade e contrato com as profissionais.
 
 ## 7. Identidade visual
@@ -96,7 +105,11 @@ Dourado `#C9A227`, Amarelo Vélora `#F5C518`, Marfim `#F7F4EC`. Fontes: Cormoran
 - O app da profissional e o admin usam a identidade Vélora.
 - A página de agendamento usa a marca da profissional, com "feito com Vélora" no rodapé.
 
-## 8. Pendências
+## 8. Plano detalhado
+
+- Painel admin: [`docs/painel-admin.md`](painel-admin.md)
+
+## 9. Pendências
 
 - [ ] Domínio ativo na Cloudflare (nameservers em propagação)
 - [ ] Logos em SVG, logo horizontal e logo para fundo escuro
