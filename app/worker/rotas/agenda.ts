@@ -7,7 +7,6 @@ import {
   dentroDoAtendimento,
   diaDaSemana,
   horariosLivres,
-  intervalosDoDia,
   paraHora,
   paraMinutos,
   problemaNosIntervalos,
@@ -15,6 +14,7 @@ import {
   type Intervalo,
 } from "../lib/agenda";
 import { hoje } from "../lib/conta";
+import { intervalosDe as intervalosDia, lerSemana as lerSemanaDe, minutoAgoraRecife, ocupadosNoDia as ocupadosDe } from "../lib/disponibilidade";
 
 // Fase B: serviços, horários de atendimento, folgas, clientes e agendamentos.
 // Toda consulta filtra pelo ID da profissional da sessão: ela só enxerga e muda o que é dela.
@@ -36,15 +36,6 @@ async function corpo(c: C): Promise<Record<string, unknown>> {
 }
 const pid = (c: C) => c.get("prof").id;
 const agoraIso = () => new Date().toISOString();
-
-/** Minuto atual do dia em Recife (para não oferecer horário que já passou). */
-function minutoAgoraRecife(): number {
-  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Recife", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-    .format(new Date())
-    .split(":")
-    .map(Number);
-  return h * 60 + m;
-}
 
 // Conta suspensa ou cancelada não usa a agenda (só a tela de assinatura, para pagar e voltar).
 rotas.use("*", async (c, next) => {
@@ -106,12 +97,7 @@ rotas.post("/servicos/:id", async (c) => {
 
 // ---------- Horários da semana e folgas ----------
 
-async function lerSemana(c: C) {
-  const r = await c.env.DB.prepare(`SELECT dia_semana AS dia, inicio_min AS inicio, fim_min AS fim FROM horarios_semana WHERE profissional_id = ? ORDER BY dia_semana, inicio_min`)
-    .bind(pid(c))
-    .all<Intervalo & { dia: number }>();
-  return r.results;
-}
+const lerSemana = (c: C) => lerSemanaDe(c.env, pid(c));
 const lerFolgas = (c: C, aPartirDe: string) =>
   c.env.DB.prepare(`SELECT id, de, ate, motivo FROM folgas WHERE profissional_id = ? AND ate >= ? ORDER BY de`)
     .bind(pid(c), aPartirDe)
@@ -276,7 +262,7 @@ rotas.post("/clientes/:id", async (c) => {
 
 // ---------- Agenda ----------
 
-const SELECT_AGENDAMENTO = `SELECT a.id, a.data, a.inicio_min, a.fim_min, a.status, a.servico_id, a.servico_nome, a.preco_centavos, a.observacoes, a.origem,
+const SELECT_AGENDAMENTO = `SELECT a.id, a.data, a.inicio_min, a.fim_min, a.status, a.servico_id, a.servico_nome, a.preco_centavos, a.observacoes, a.origem, a.cancelado_pela_cliente,
   a.cliente_id, c.nome AS cliente_nome, c.telefone AS cliente_telefone
   FROM agendamentos a JOIN clientes c ON c.id = a.cliente_id`;
 
@@ -296,23 +282,9 @@ rotas.get("/agenda", async (c) => {
   return c.json({ hoje: dia, agoraMin: minutoAgoraRecife(), de, ate, itens: itens.results, semana, folgas: folgas.results });
 });
 
-/** Agendamentos que ocupam a agenda no dia (cancelados e faltas não ocupam). */
-const ocupadosNoDia = async (c: C, data: string, ignorar: string | null) =>
-  (
-    await c.env.DB.prepare(
-      `SELECT inicio_min AS inicio, fim_min AS fim FROM agendamentos WHERE profissional_id = ? AND data = ? AND status IN ('marcado', 'concluido') AND id IS NOT ?`,
-    )
-      .bind(pid(c), data, ignorar)
-      .all<Intervalo>()
-  ).results;
+const ocupadosNoDia = (c: C, data: string, ignorar: string | null) => ocupadosDe(c.env, pid(c), data, ignorar);
 
-async function intervalosDe(c: C, data: string) {
-  const [semana, folgas] = await Promise.all([
-    lerSemana(c),
-    c.env.DB.prepare(`SELECT de, ate FROM folgas WHERE profissional_id = ? AND de <= ? AND ate >= ?`).bind(pid(c), data, data).all<{ de: string; ate: string }>(),
-  ]);
-  return { intervalos: intervalosDoDia(semana, folgas.results, data), folga: folgas.results.length > 0, temSemana: semana.length > 0 };
-}
+const intervalosDe = (c: C, data: string) => intervalosDia(c.env, pid(c), data);
 
 // Horários livres para um serviço num dia, de 15 em 15 minutos.
 rotas.get("/agenda/livres", async (c) => {

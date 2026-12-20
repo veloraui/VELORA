@@ -11,13 +11,13 @@ export type ContaGoogle = { sub: string; email: string; nome: string };
 export const retorno = (env: Env) => `${urlApp(env)}/api/google/retorno`;
 
 /** Monta o endereço de login do Google e devolve o que precisa ficar guardado no cookie (estado e verificador). */
-export async function inicio(env: Env): Promise<{ url: string; estado: string; verificador: string }> {
+export async function inicio(env: Env, urlRetorno = retorno(env)): Promise<{ url: string; estado: string; verificador: string }> {
   const estado = paraBase64Url(bytesAleatorios(24));
   const verificador = paraBase64Url(bytesAleatorios(32));
   const desafio = paraBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verificador))));
   const p = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID!,
-    redirect_uri: retorno(env),
+    redirect_uri: urlRetorno,
     response_type: "code",
     scope: "openid email profile",
     state: estado,
@@ -29,7 +29,7 @@ export async function inicio(env: Env): Promise<{ url: string; estado: string; v
 }
 
 /** Troca o código pela conta Google. Devolve null se algo não bater. */
-export async function concluir(env: Env, codigo: string, verificador: string): Promise<ContaGoogle | null> {
+export async function concluir(env: Env, codigo: string, verificador: string, urlRetorno = retorno(env)): Promise<ContaGoogle | null> {
   const resp = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -37,7 +37,7 @@ export async function concluir(env: Env, codigo: string, verificador: string): P
       code: codigo,
       client_id: env.GOOGLE_CLIENT_ID!,
       client_secret: env.GOOGLE_CLIENT_SECRET!,
-      redirect_uri: retorno(env),
+      redirect_uri: urlRetorno,
       grant_type: "authorization_code",
       code_verifier: verificador,
     }),

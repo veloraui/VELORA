@@ -331,7 +331,11 @@ function JanelaDetalhe({ a, eu, aoFechar, aoMudar, aoRemarcar }: { a: Agendament
         <p className="flex items-center gap-1.5 text-marinho/70">
           <Clock className="w-4 h-4" /> {diaCurto(a.data)}, {paraHora(a.inicio_min)} às {paraHora(a.fim_min)} · {reais(a.preco_centavos)}
         </p>
-        <p className="text-marinho/70">Situação: {NOMES_STATUS_AGENDAMENTO[a.status]}</p>
+        <p className="text-marinho/70">
+          Situação: {NOMES_STATUS_AGENDAMENTO[a.status]}
+          {a.status === "cancelado" && a.cancelado_pela_cliente ? " pela cliente, na sua página" : ""}
+        </p>
+        {a.origem === "cliente" && <p className="text-dourado-escuro font-medium">Marcado pela cliente na sua página</p>}
         {a.observacoes && <p className="whitespace-pre-line pt-1">{a.observacoes}</p>}
       </div>
       <div className="space-y-2">

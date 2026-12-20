@@ -76,12 +76,21 @@ Para parar, aperte `Ctrl + C` em cada Terminal. Para ver o app como no celular, 
 
 O app usa o mesmo "hoje" que o simulador de dias do admin.
 
+### Fase C: Minha página e agendamento pela cliente
+
+20. **Conta → Minha página:** coloque foto ou logo, nome, um texto curto, endereço, Instagram e escolha a cor. Dá para trocar o endereço (`seunome.veloraui.com.br`) e as regras: antecedência mínima, quantos dias a agenda abre e até quando a cliente pode cancelar. Salve.
+21. **Ver como cliente:** o botão amarelo abre a página que a cliente vê. No computador ela fica em `http://localhost:8788/#/p/<endereço>`.
+22. **Agendar como cliente:** escolha serviço, dia e horário. Para confirmar, **Entrar com Google** (de mentira no computador), informe o WhatsApp e confirme.
+23. **Na agenda da profissional:** o horário aparece com "Marcado pela cliente na sua página", e a cliente entra em **Clientes** (se o WhatsApp já existia, usa a mesma ficha).
+24. **Seus horários:** de volta à página, a cliente vê os horários dela e pode cancelar dentro do prazo. A profissional vê "Cancelado pela cliente".
+25. **Pausar:** desmarque **Aceitar agendamentos pela página**. A página continua no ar só com o botão do WhatsApp.
+
 ## Login com Google de verdade
 
 Sem as chaves, no computador o Google é simulado e em produção o botão some. Para ligar:
 
 1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um projeto e, em **Credenciais**, um **ID do cliente OAuth** do tipo **Aplicativo da Web**.
-2. Em **URIs de redirecionamento autorizados**, coloque `https://app.veloraui.com.br/api/google/retorno` (e `http://localhost:8788/api/google/retorno` para testar no computador).
+2. Em **URIs de redirecionamento autorizados**, coloque `https://app.veloraui.com.br/api/google/retorno` e `https://app.veloraui.com.br/api/cliente/google/retorno` (o segundo é o das clientes finais). Para testar no computador, os mesmos com `http://localhost:8788`.
 3. Grave as chaves: `npx wrangler secret put GOOGLE_CLIENT_ID` e `npx wrangler secret put GOOGLE_CLIENT_SECRET`. No computador, coloque as duas no `.dev.vars`.
 
 ## Antes de publicar
@@ -89,12 +98,13 @@ Sem as chaves, no computador o Google é simulado e em produção o botão some.
 - `database_id` no `wrangler.jsonc` igual ao do admin.
 - Segredos: `CHAVE_CRIPTO` (**a mesma do admin**, porque o CPF é guardado com ela), `MP_ACCESS_TOKEN` e `RESEND_API_KEY`.
 - O aviso de pagamento do Mercado Pago chega no admin (`URL_PUBLICA`), mesmo para Pix gerado no app.
+- Páginas das profissionais: no Cloudflare, um DNS curinga `*.veloraui.com.br` e a rota `*.veloraui.com.br/*` apontando para este Worker (`admin.` e `app.` continuam com as rotas próprias, que têm prioridade). O login da cliente guarda o cookie para `.veloraui.com.br`, então vale em todas as páginas.
 
 ## Outros comandos
 
 | Comando | O que faz |
 | --- | --- |
-| `npm test` | Testes do login com Google, da senha, de quando dá para gerar o Pix e dos horários livres da agenda |
+| `npm test` | Testes do login com Google, da senha, de quando dá para gerar o Pix, dos horários livres da agenda e da antecedência da página |
 | `npm run typecheck` | Confere os tipos do TypeScript (precisa do `npm install` no admin também) |
 
 ## Segurança, como foi feito

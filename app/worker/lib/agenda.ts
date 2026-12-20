@@ -62,3 +62,20 @@ export const SEMANA_SUGERIDA: (Intervalo & { dia: number })[] = [1, 2, 3, 4, 5, 
   { dia, inicio: 540, fim: 720 },
   { dia, inicio: 780, fim: 1080 },
 ]);
+
+const numeroDoDia = (iso: string) => Math.round(Date.parse(`${iso}T12:00:00Z`) / 86400000);
+
+/** Soma dias a uma data AAAA-MM-DD. */
+export function somarDias(iso: string, dias: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Minutos de agora (dia `hoje`, minuto `agoraMin`) até o minuto `inicio` do dia `data`. Negativo se já passou. */
+export const minutosAte = (hoje: string, agoraMin: number, data: string, inicio: number) =>
+  (numeroDoDia(data) - numeroDoDia(hoje)) * 1440 + inicio - agoraMin;
+
+/** Primeiro minuto do dia `data` que a cliente pode marcar pela página: agora mais a antecedência mínima. */
+export const inicioMinimo = (hoje: string, agoraMin: number, antecedenciaMin: number, data: string) =>
+  Math.max(0, antecedenciaMin - minutosAte(hoje, agoraMin, data, 0));

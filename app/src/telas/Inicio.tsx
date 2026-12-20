@@ -12,7 +12,6 @@ type Resumo = {
 
 type Icone = ComponentType<{ className?: string }>;
 const EM_BREVE: { titulo: string; texto: string; icone: Icone }[] = [
-  { titulo: "Minha página", texto: "Sua página com a sua marca, para as clientes agendarem sozinhas.", icone: Globe },
   { titulo: "Pesquisas", texto: "Pesquisa de satisfação depois de cada atendimento.", icone: MessageCircleHeart },
 ];
 
@@ -88,6 +87,19 @@ export function Inicio({ eu }: { eu: Eu }) {
       {r && <PrimeirosPassos c={r.configuracao} />}
       {r && <Hoje r={r} />}
 
+      <a href="#/pagina" className="vidro rounded-3xl p-5 flex items-center gap-4 hover:bg-white/80 transition">
+        <div className="w-11 h-11 rounded-xl bg-marinho/5 flex items-center justify-center shrink-0">
+          <Globe className="w-5 h-5 text-dourado-escuro" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="font-semibold">Minha página</h2>
+          <p className="text-sm text-marinho/65 truncate">
+            As clientes agendam sozinhas em <strong className="text-marinho">{eu.slug}.veloraui.com.br</strong>
+          </p>
+        </div>
+        <ChevronRight className="w-4 h-4 text-marinho/30" />
+      </a>
+
       <section>
         <h2 className="font-titulo text-2xl font-semibold mb-3">Chegando em breve</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -106,9 +118,6 @@ export function Inicio({ eu }: { eu: Eu }) {
             </div>
           ))}
         </div>
-        <p className="text-sm text-marinho/60 mt-4">
-          Seu endereço reservado: <strong className="text-marinho">{eu.slug}.veloraui.com.br</strong>
-        </p>
       </section>
     </div>
   );
@@ -119,6 +128,7 @@ function PrimeirosPassos({ c }: { c: Resumo["configuracao"] }) {
     { feito: c.servicos > 0, texto: "Cadastre seus serviços", link: "#/servicos" },
     { feito: c.horarios > 0, texto: "Defina seus horários de atendimento", link: "#/horarios" },
     { feito: c.agendamentos > 0, texto: "Marque o primeiro horário", link: "#/agenda" },
+    { feito: c.agendamentos > 0, texto: "Deixe sua página com a sua cara e divulgue o link", link: "#/pagina" },
   ];
   if (passos.every((p) => p.feito)) return null;
   return (

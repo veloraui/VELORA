@@ -7,7 +7,15 @@ export type Env = EnvAdmin & {
   URL_APP?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Domínio das páginas públicas: <slug>.veloraui.com.br */
+  DOMINIO_PAGINAS?: string;
 };
+
+export const dominioPaginas = (env: Env) => (env.DOMINIO_PAGINAS || "veloraui.com.br").replace(/^\.+|\/+$/g, "");
+
+/** Endereço da página pública da profissional. No computador fica dentro do próprio app. */
+export const urlPagina = (env: Env, slug: string) =>
+  env.AMBIENTE === "local" ? `http://localhost:8788/#/p/${slug}` : `https://${slug}.${dominioPaginas(env)}`;
 
 /** "google" com as credenciais, "simulado" no computador sem elas, "desligado" em produção sem elas. */
 export const modoGoogle = (env: Env): "google" | "simulado" | "desligado" =>

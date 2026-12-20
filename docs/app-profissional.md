@@ -1,6 +1,6 @@
 # Plano do app da profissional Vélora
 
-Atualizado em 19/12/2026. Fase atual: **Fases A e B prontas**, código em [`app/`](../app/README.md).
+Atualizado em 19/12/2026. Fase atual: **Fases A, B e C prontas**, código em [`app/`](../app/README.md).
 
 O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pensado primeiro para o celular e instalável como PWA. Usa a mesma tecnologia, o mesmo visual e o **mesmo banco** do painel admin.
 
@@ -36,6 +36,19 @@ O Pix das clientes para a profissional (Mercado Pago da própria profissional) f
 - Serviço não é apagado, só desativado, para o histórico continuar certo. O agendamento guarda nome e preço do serviço do dia em que foi marcado.
 - Conta suspensa ou cancelada não acessa a agenda (a trava fica na API).
 - Na exclusão após 120 dias, clientes, agendamentos, serviços, horários e folgas são apagados de vez.
+
+### Minha página e agendamento online (Fase C, 19/12/2026)
+
+- A cliente final entra com a conta Google e sempre informa o WhatsApp. A conta dela é a mesma para todas as profissionais do Vélora.
+- A ficha da cliente na agenda é ligada à conta pelo WhatsApp: se a profissional já tinha a cliente cadastrada, usa a mesma ficha.
+- Padrões: antecedência mínima de 2 horas, agenda aberta 30 dias à frente, cancelar pela página até 12 horas antes. A profissional muda tudo em Minha página. **\[SUPOSIÇÃO\]**
+- Cada cliente pode ter até 3 horários marcados ao mesmo tempo com a mesma profissional, para ninguém lotar a agenda de brincadeira. **\[SUPOSIÇÃO\]**
+- Horário marcado pela página entra direto como marcado (sem a profissional aprovar). Encaixe fora do horário só pela profissional. **\[SUPOSIÇÃO\]**
+- Remarcar pela página não existe: a cliente cancela e marca de novo, ou fala no WhatsApp.
+- Conta suspensa ou cancelada: a página mostra "não disponível", sem serviços e sem WhatsApp. Página pausada ou sem serviços/horários: mostra só o botão do WhatsApp.
+- Trocar o endereço faz o link antigo parar de funcionar (a tela avisa).
+- Foto ou logo: o celular reduz para 400 px antes de enviar, e fica guardada no banco (sem armazenamento de arquivos por enquanto).
+- Aviso para a profissional quando chega um agendamento novo (e-mail ou WhatsApp) fica para depois.
 
 ## Pendências
 

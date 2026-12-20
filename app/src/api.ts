@@ -138,6 +138,7 @@ export type Agendamento = {
   preco_centavos: number;
   observacoes: string | null;
   origem: "profissional" | "cliente";
+  cancelado_pela_cliente: number;
   cliente_id: string;
   cliente_nome: string;
   cliente_telefone: string;

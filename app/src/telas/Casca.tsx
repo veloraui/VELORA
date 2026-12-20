@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from "react";
-import { CalendarDays, ChevronRight, Clock, Home, LogOut, Scissors, UserRound, Users, Wallet } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, Globe, Home, LogOut, Scissors, UserRound, Users, Wallet } from "lucide-react";
 import { api, bloqueada, diaLongo, primeiroNome, type Eu } from "../api";
 import { Inicio } from "./Inicio";
 import { MinhaAssinatura } from "./Assinatura";
@@ -8,6 +8,7 @@ import { Agenda } from "./Agenda";
 import { Clientes, FichaCliente } from "./Clientes";
 import { Servicos, Voltar } from "./Servicos";
 import { Horarios } from "./Horarios";
+import { MinhaPagina } from "./MinhaPagina";
 
 type Icone = ComponentType<{ className?: string; strokeWidth?: number }>;
 const MENU: { id: string; rotulo: string; icone: Icone }[] = [
@@ -22,7 +23,7 @@ const MENU_BLOQUEADA: typeof MENU = [
   { id: "dados", rotulo: "Meus dados", icone: UserRound },
 ];
 // Telas que ficam dentro de "Conta".
-const DENTRO_DE_CONTA = ["servicos", "horarios", "assinatura", "dados"];
+const DENTRO_DE_CONTA = ["pagina", "servicos", "horarios", "assinatura", "dados"];
 
 /** Moldura das telas de quem entrou: topo, menu (embaixo no celular) e faixas de aviso. */
 export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: string[]; aoMudar: () => void }) {
@@ -93,6 +94,7 @@ export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: s
         {atual === "conta" && <Conta eu={eu} />}
         {atual === "servicos" && <Servicos somenteLeitura={ro} />}
         {atual === "horarios" && <Horarios somenteLeitura={ro} />}
+        {atual === "pagina" && <MinhaPagina somenteLeitura={ro} />}
         {atual === "assinatura" && <MinhaAssinatura eu={eu} aoMudar={aoMudar} />}
         {atual === "dados" && <MeusDados eu={eu} aoMudar={aoMudar} />}
         <p className="text-center text-xs text-marinho/40 pt-4">Hoje é {diaLongo(eu.hoje)}</p>
@@ -118,6 +120,7 @@ export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: s
 
 function Conta({ eu }: { eu: Eu }) {
   const itens: { id: string; rotulo: string; texto: string; icone: Icone }[] = [
+    { id: "pagina", rotulo: "Minha página", texto: "Sua página de agendamento online, com a sua marca", icone: Globe },
     { id: "servicos", rotulo: "Serviços", texto: "O que você faz, quanto tempo leva e o preço", icone: Scissors },
     { id: "horarios", rotulo: "Horários", texto: "Dias e horas de atendimento, pausas e folgas", icone: Clock },
     { id: "assinatura", rotulo: "Assinatura", texto: "Plano, Pix da mensalidade e pagamentos", icone: Wallet },
