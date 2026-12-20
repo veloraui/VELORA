@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppEnv, Profissional } from "../env";
 import { modoGoogle, urlApp, urlPagina } from "../env";
+import { sha256Hex } from "../../../admin/worker/lib/cripto";
 import {
   emailValido,
   somenteDigitos,
@@ -183,6 +184,40 @@ async function meusHorarios(
     }));
 }
 
+/** Nota média e os comentários que a profissional escolheu mostrar. */
+async function avaliacoesPublicas(c: C, profId: string) {
+  const [resumo, destaques] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT COUNT(*) AS total, AVG(nota) AS media FROM pesquisas WHERE profissional_id = ? AND respondida_em IS NOT NULL`,
+    )
+      .bind(profId)
+      .first<{ total: number; media: number | null }>(),
+    c.env.DB.prepare(
+      `SELECT p.nota, p.comentario, p.respondida_em, cl.nome FROM pesquisas p JOIN clientes cl ON cl.id = p.cliente_id
+       WHERE p.profissional_id = ? AND p.mostrar_na_pagina = 1 AND p.cliente_permite_publicar = 1 AND p.comentario IS NOT NULL
+       ORDER BY p.respondida_em DESC LIMIT 3`,
+    )
+      .bind(profId)
+      .all<{
+        nota: number;
+        comentario: string;
+        respondida_em: string;
+        nome: string;
+      }>(),
+  ]);
+  return {
+    total: resumo?.total ?? 0,
+    media: resumo?.media ? Math.round(resumo.media * 10) / 10 : null,
+    // Só o primeiro nome da cliente aparece na página.
+    destaques: destaques.results.map((d) => ({
+      nota: d.nota,
+      comentario: d.comentario,
+      nome: d.nome.trim().split(/\s+/)[0],
+      quando: d.respondida_em.slice(0, 10),
+    })),
+  };
+}
+
 const contaPublica = (conta: ContaCliente | null) =>
   conta
     ? { nome: conta.nome, email: conta.email, telefone: conta.telefone }
@@ -226,6 +261,7 @@ rotas.get("/p/:slug", async (c) => {
       conta && motivo !== "conta"
         ? await meusHorarios(c, p.id, conta, pagina)
         : [],
+    avaliacoes: motivo === "conta" ? { total: 0, media: null, destaques: [] } : await avaliacoesPublicas(c, p.id),
   });
 });
 
@@ -424,6 +460,89 @@ rotas.post("/p/:slug/cancelar/:id", async (c) => {
   )
     .bind(new Date().toISOString(), ag.id)
     .run();
+  return c.json({ ok: true });
+});
+
+// ---------- Pesquisa de satisfação (o link é a chave, sem login) ----------
+
+type Pesquisa = {
+  id: string;
+  expira_em: string;
+  respondida_em: string | null;
+  nota: number | null;
+  servico_nome: string;
+  data: string;
+  cliente_nome: string;
+};
+
+async function lerPesquisa(
+  c: C,
+  profId: string,
+  token: string,
+): Promise<Pesquisa | null> {
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) return null;
+  return c.env.DB.prepare(
+    `SELECT p.id, p.expira_em, p.respondida_em, p.nota, a.servico_nome, a.data, cl.nome AS cliente_nome
+     FROM pesquisas p JOIN agendamentos a ON a.id = p.agendamento_id JOIN clientes cl ON cl.id = p.cliente_id
+     WHERE p.token_hash = ? AND p.profissional_id = ?`,
+  )
+    .bind(await sha256Hex(token), profId)
+    .first<Pesquisa>();
+}
+
+rotas.get("/p/:slug/pesquisa/:token", async (c) => {
+  const p = await profissionalDoSlug(c, c.req.param("slug"));
+  if (!p) return erro(c, 404, "Página não encontrada.");
+  const q = await lerPesquisa(c, p.id, c.req.param("token"));
+  if (!q)
+    return erro(
+      c,
+      404,
+      "Esse link de pesquisa não vale mais. Peça um novo para a profissional.",
+    );
+  return c.json({
+    servico: q.servico_nome,
+    data: q.data,
+    cliente: q.cliente_nome.trim().split(/\s+/)[0],
+    respondida: !!q.respondida_em,
+    nota: q.nota,
+    expirada: !q.respondida_em && Date.parse(q.expira_em) < Date.now(),
+  });
+});
+
+rotas.post("/p/:slug/pesquisa/:token", async (c) => {
+  const p = await profissionalDoSlug(c, c.req.param("slug"));
+  if (!p) return erro(c, 404, "Página não encontrada.");
+  const q = await lerPesquisa(c, p.id, c.req.param("token"));
+  if (!q)
+    return erro(
+      c,
+      404,
+      "Esse link de pesquisa não vale mais. Peça um novo para a profissional.",
+    );
+  if (q.respondida_em) return erro(c, 409, "Você já respondeu. Obrigada!");
+  if (Date.parse(q.expira_em) < Date.now())
+    return erro(c, 409, "O prazo para responder acabou.");
+  const b = await corpo(c);
+  const nota = typeof b.nota === "number" ? b.nota : NaN;
+  if (!Number.isInteger(nota) || nota < 1 || nota > 5)
+    return erro(c, 400, "Escolha de 1 a 5 estrelas.");
+  const comentario =
+    typeof b.comentario === "string"
+      ? b.comentario.trim().slice(0, 600) || null
+      : null;
+  const r = await c.env.DB.prepare(
+    `UPDATE pesquisas SET nota = ?, comentario = ?, cliente_permite_publicar = ?, respondida_em = ? WHERE id = ? AND respondida_em IS NULL`,
+  )
+    .bind(
+      nota,
+      comentario,
+      b.publicar === true && comentario ? 1 : 0,
+      new Date().toISOString(),
+      q.id,
+    )
+    .run();
+  if (r.meta.changes !== 1) return erro(c, 409, "Você já respondeu. Obrigada!");
   return c.json({ ok: true });
 });
 

@@ -29,7 +29,8 @@ import {
   primeiroNome,
   reais,
 } from "../api";
-import { AreaTexto, Aviso, Campo, Erro, Janela } from "../ui";
+import { AreaTexto, Aviso, Caixa, Campo, Erro, Janela } from "../ui";
+import { Estrelas, notaEmTexto } from "./Avaliacoes";
 
 // Fase C: a página pública da profissional. A cliente escolhe serviço, dia e horário,
 // entra com o Google (WhatsApp obrigatório) e confirma. Também vê e cancela os horários dela.
@@ -66,6 +67,16 @@ type Dados = {
   google: "google" | "simulado" | "desligado";
   conta: { nome: string; email: string; telefone: string | null } | null;
   meus: Meu[];
+  avaliacoes: {
+    total: number;
+    media: number | null;
+    destaques: {
+      nota: number;
+      comentario: string;
+      nome: string;
+      quando: string;
+    }[];
+  };
 };
 type Dia = { data: string; horarios: string[] };
 type Escolha = { servicoId: string; data: string | null; hora: string | null };
@@ -131,6 +142,8 @@ export function PaginaPublica({
     );
   if (!d) return <p className="p-8 text-center text-marinho/60">Carregando…</p>;
 
+  if (sub[0] === "pesquisa" && sub[1])
+    return <PesquisaCliente d={d} token={sub[1]} base={base} />;
   if (sub[0] === "google-simulado")
     return (
       <GoogleSimuladoCliente
@@ -246,6 +259,23 @@ export function PaginaPublica({
               />
             )}
           </>
+        )}
+
+        {!marcado && d.avaliacoes.destaques.length > 0 && (
+          <section className="vidro rounded-3xl p-5">
+            <h2 className="font-titulo text-2xl font-semibold mb-3">
+              O que as clientes dizem
+            </h2>
+            <ul className="space-y-3">
+              {d.avaliacoes.destaques.map((x, i) => (
+                <li key={i} className="rounded-2xl bg-white/75 px-4 py-3">
+                  <Estrelas nota={x.nota} />
+                  <p className="text-sm mt-1.5">“{x.comentario}”</p>
+                  <p className="text-xs text-marinho/50 mt-1">{x.nome}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         <footer className="text-center text-xs text-marinho/45 pt-4 space-y-2">
@@ -871,6 +901,169 @@ function Simples({
         <h1 className="font-titulo text-3xl font-semibold mb-2">{titulo}</h1>
         <p className="text-marinho/70">{children}</p>
       </div>
+    </div>
+  );
+}
+
+/** Pesquisa de satisfação: a cliente chega pelo link do WhatsApp, sem precisar entrar. */
+function PesquisaCliente({
+  d,
+  token,
+  base,
+}: {
+  d: Dados;
+  token: string;
+  base: string;
+}) {
+  type Info = {
+    servico: string;
+    data: string;
+    cliente: string;
+    respondida: boolean;
+    expirada: boolean;
+  };
+  const [info, setInfo] = useState<Info | null>(null);
+  const [falha, setFalha] = useState<string | null>(null);
+  const [nota, setNota] = useState(0);
+  const [comentario, setComentario] = useState("");
+  const [publicar, setPublicar] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [feito, setFeito] = useState(false);
+
+  useEffect(() => {
+    api<Info>(`/p/${d.slug}/pesquisa/${token}`)
+      .then(setInfo)
+      .catch((e) => setFalha((e as Error).message));
+  }, [d.slug, token]);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setEnviando(true);
+    setErro(null);
+    try {
+      await api(`/p/${d.slug}/pesquisa/${token}`, {
+        corpo: { nota, comentario, publicar },
+      });
+      setFeito(true);
+    } catch (err) {
+      setErro((err as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const NOMES = [
+    "",
+    "Ruim",
+    "Poderia ser melhor",
+    "Bom",
+    "Muito bom",
+    "Perfeito!",
+  ];
+  let corpoPesquisa: ReactNode;
+  if (falha) corpoPesquisa = <p className="text-marinho/70">{falha}</p>;
+  else if (!info)
+    corpoPesquisa = <p className="text-marinho/60">Carregando…</p>;
+  else if (feito || info.respondida)
+    corpoPesquisa = (
+      <>
+        <h2 className="font-titulo text-3xl font-semibold">
+          Obrigada, {info.cliente}!
+        </h2>
+        <p className="text-marinho/70 mt-2">Sua opinião ajuda muito.</p>
+        <a
+          href={base}
+          className="mt-5 inline-block rounded-xl text-white font-semibold px-6 py-3"
+          style={{ background: d.cor }}
+        >
+          Marcar o próximo horário
+        </a>
+      </>
+    );
+  else if (info.expirada)
+    corpoPesquisa = (
+      <p className="text-marinho/70">
+        O prazo para responder esta pesquisa acabou.
+      </p>
+    );
+  else
+    corpoPesquisa = (
+      <form onSubmit={enviar} className="text-left">
+        <h2 className="font-titulo text-3xl font-semibold text-center">
+          Como foi, {info.cliente}?
+        </h2>
+        <p className="text-sm text-marinho/60 text-center mt-1">
+          {info.servico} · {diaLongoComSemana(info.data)}
+        </p>
+        <div
+          className="flex justify-center gap-2 my-5"
+          role="radiogroup"
+          aria-label="Nota"
+        >
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={nota === n}
+              aria-label={`${n} estrelas`}
+              onClick={() => setNota(n)}
+              className="p-1 transition hover:scale-110"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className={`w-11 h-11 ${n <= nota ? "fill-amarelo stroke-dourado" : "fill-none stroke-marinho/25"}`}
+                strokeWidth="1.5"
+              >
+                <path
+                  d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          ))}
+        </div>
+        <p className="text-center text-sm font-medium h-5 mb-3">
+          {NOMES[nota]}
+        </p>
+        <Erro mensagem={erro} />
+        <AreaTexto
+          rotulo="Quer deixar um comentário? (opcional)"
+          rows={3}
+          maxLength={600}
+          value={comentario}
+          onChange={(e) => setComentario(e.target.value)}
+        />
+        {comentario.trim() && (
+          <Caixa marcado={publicar} aoMudar={setPublicar}>
+            Pode mostrar meu comentário na página de {d.nome} (só com meu
+            primeiro nome).
+          </Caixa>
+        )}
+        <button
+          type="submit"
+          disabled={!nota || enviando}
+          className="w-full rounded-xl text-white font-semibold py-3 shadow-lg disabled:opacity-40"
+          style={{ background: d.cor }}
+        >
+          {enviando ? "Enviando…" : "Enviar"}
+        </button>
+      </form>
+    );
+
+  return (
+    <div className="min-h-screen pb-16">
+      <div
+        className="h-40 sm:h-48"
+        style={{ background: `linear-gradient(135deg, ${d.cor}, ${d.cor}cc)` }}
+      />
+      <main className="mx-auto max-w-xl px-4 -mt-24 space-y-5">
+        <Cabecalho d={d} />
+        <section className="vidro rounded-3xl p-6 text-center entrar-suave">
+          {corpoPesquisa}
+        </section>
+      </main>
     </div>
   );
 }

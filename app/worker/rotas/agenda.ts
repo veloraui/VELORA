@@ -11,6 +11,7 @@ import {
   paraMinutos,
   problemaNosIntervalos,
   sobrepoe,
+  somarDias,
   type Intervalo,
 } from "../lib/agenda";
 import { hoje } from "../lib/conta";
@@ -20,6 +21,8 @@ import { intervalosDe as intervalosDia, lerSemana as lerSemanaDe, minutoAgoraRec
 // Toda consulta filtra pelo ID da profissional da sessão: ela só enxerga e muda o que é dela.
 
 const rotas = new Hono<AppEnv>();
+/** Cliente "sumida": sem atendimento há mais de 60 dias e sem nada marcado. */
+export const DIAS_SUMIDA = 60;
 type C = Context<AppEnv>;
 
 const erro = (c: C, status: 400 | 403 | 404 | 409, mensagem: string, codigo?: string) => c.json({ erro: mensagem, codigo }, status);
@@ -192,11 +195,26 @@ async function criarCliente(c: C, b: Record<string, unknown>): Promise<{ id: str
 
 rotas.get("/clientes", async (c) => {
   const busca = (c.req.query("busca") ?? "").trim().slice(0, 80);
+  const filtro = c.req.query("filtro") ?? "";
   const params: (string | number)[] = [pid(c)];
   let onde = "";
+  // Filtros da lista de contatos (Fase D).
+  const dia = await hoje(c.env);
+  if (filtro === "aniversario") {
+    onde += " AND c.aniversario LIKE ?";
+    params.push(`${dia.slice(5, 7)}-%`);
+  } else if (filtro === "sumidas") {
+    // Última visita há mais de 60 dias e nada marcado pela frente.
+    onde += ` AND (SELECT MAX(a.data) FROM agendamentos a WHERE a.cliente_id = c.id AND a.status = 'concluido') < ?
+      AND NOT EXISTS (SELECT 1 FROM agendamentos a WHERE a.cliente_id = c.id AND a.status = 'marcado' AND a.data >= ?)`;
+    params.push(somarDias(dia, -DIAS_SUMIDA), dia);
+  } else if (filtro === "novas") {
+    onde += " AND c.criado_em >= ?";
+    params.push(somarDias(dia, -30));
+  }
   if (busca) {
     const curinga = `%${busca.toLowerCase().replace(/[\\%_]/g, (x) => "\\" + x)}%`;
-    onde = "AND (lower(c.nome) LIKE ? ESCAPE '\\'";
+    onde += " AND (lower(c.nome) LIKE ? ESCAPE '\\'";
     params.push(curinga);
     const d = somenteDigitos(busca);
     if (d.length >= 3) {
@@ -209,7 +227,7 @@ rotas.get("/clientes", async (c) => {
     `SELECT c.id, c.nome, c.telefone, c.aniversario,
        (SELECT MAX(a.data) FROM agendamentos a WHERE a.cliente_id = c.id AND a.status IN ('marcado', 'concluido')) AS ultima_visita,
        (SELECT COUNT(*) FROM agendamentos a WHERE a.cliente_id = c.id AND a.status = 'concluido') AS atendimentos
-     FROM clientes c WHERE c.profissional_id = ? ${onde} ORDER BY c.nome COLLATE NOCASE LIMIT 300`,
+     FROM clientes c WHERE c.profissional_id = ? ${onde} ORDER BY ${filtro === "aniversario" ? "c.aniversario," : ""} c.nome COLLATE NOCASE LIMIT 500`,
   )
     .bind(...params)
     .all();
@@ -263,6 +281,8 @@ rotas.post("/clientes/:id", async (c) => {
 // ---------- Agenda ----------
 
 const SELECT_AGENDAMENTO = `SELECT a.id, a.data, a.inicio_min, a.fim_min, a.status, a.servico_id, a.servico_nome, a.preco_centavos, a.observacoes, a.origem, a.cancelado_pela_cliente,
+  (SELECT p.nota FROM pesquisas p WHERE p.agendamento_id = a.id) AS pesquisa_nota,
+  (SELECT COUNT(*) FROM pesquisas p WHERE p.agendamento_id = a.id) AS pesquisa_enviada,
   a.cliente_id, c.nome AS cliente_nome, c.telefone AS cliente_telefone
   FROM agendamentos a JOIN clientes c ON c.id = a.cliente_id`;
 

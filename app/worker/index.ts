@@ -14,6 +14,7 @@ import { criarSessao, criarSessaoVerComo, encerrarOutrasSessoes, encerrarSessao,
 import assinatura from "./rotas/assinatura";
 import agenda from "./rotas/agenda";
 import pagina from "./rotas/pagina";
+import pesquisas from "./rotas/pesquisas";
 import paginaPublica from "./rotas/publico";
 
 // Após 5 senhas erradas seguidas, o login da conta fica bloqueado por 15 minutos.
@@ -351,6 +352,7 @@ app.post("/eu/senha", async (c) => {
 app.route("/assinatura", assinatura);
 app.route("/", agenda);
 app.route("/", pagina);
+app.route("/", pesquisas);
 
 app.onError((e, c) => {
   console.error(e);

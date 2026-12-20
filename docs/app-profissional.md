@@ -1,6 +1,6 @@
 # Plano do app da profissional Vélora
 
-Atualizado em 19/12/2026. Fase atual: **Fases A, B, C e E prontas** (falta a D), código em [`app/`](../app/README.md).
+Atualizado em 19/12/2026. Fase atual: **Fases A a E prontas**, código em [`app/`](../app/README.md).
 
 O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pensado primeiro para o celular e instalável como PWA. Usa a mesma tecnologia, o mesmo visual e o **mesmo banco** do painel admin.
 
@@ -56,6 +56,14 @@ O Pix das clientes para a profissional (Mercado Pago da própria profissional) f
 - A auditoria registra o início (com o motivo) e o fim, quando o sócio clica em Sair. Se a sessão só expirar, fica registrado só o início.
 - O app é instalável (PWA): ícone na tela inicial, tela cheia e atalhos para Agenda e Clientes. Sem internet, abre a última versão das telas, mas nunca guarda dados das clientes no aparelho.
 - Notificações no celular (push) ficam para depois.
+
+### Pesquisas e contatos (Fase D, 19/12/2026)
+
+- A pesquisa vai pelo WhatsApp, com um botão depois de marcar Atendida (sem envio automático). Uma por atendimento, vale 30 dias, e a cliente responde sem entrar (o link é a chave). **\[SUPOSIÇÃO\]**
+- Nota de 1 a 5 estrelas e comentário opcional. O comentário só aparece na página se a cliente permitir **e** a profissional escolher, e só com o primeiro nome.
+- A nota média na página pública conta todas as respostas, não só as escolhidas.
+- Cliente "sumida": sem atendimento há mais de 60 dias e sem nada marcado. **\[SUPOSIÇÃO\]**
+- A exportação (CSV que abre no Excel) fica bloqueada no "Ver como", para o admin não levar os contatos das clientes.
 
 ## Pendências
 
