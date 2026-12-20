@@ -70,7 +70,7 @@ function Dados({ eu, aoMudar }: { eu: Eu; aoMudar: () => void }) {
           </div>
           <div className="sm:col-span-2">
             <dt className="text-xs font-semibold uppercase tracking-wide text-marinho/60">Endereço da sua página</dt>
-            <dd>{eu.slug}.veloraui.com.br <span className="text-marinho/50">(dá para mudar quando a Minha página chegar)</span></dd>
+            <dd>{eu.slug}.veloraui.com.br <a href="#/pagina" className="text-dourado-escuro hover:underline">(trocar em Minha página)</a></dd>
           </div>
         </dl>
         <p className="text-xs text-marinho/50 mb-4">Para trocar o e-mail ou o CPF, fale com o suporte do Vélora.</p>

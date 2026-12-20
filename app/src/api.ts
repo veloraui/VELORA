@@ -122,3 +122,71 @@ export type Assinatura = {
   simulado: boolean;
   pagamentos: { id: string; competencia: string; valor_centavos: number; paga_em: string }[];
 };
+
+// ---------- Agenda (Fase B) ----------
+
+export type Servico = { id: string; nome: string; duracao_min: number; preco_centavos: number; ativo: number };
+export type StatusAgendamento = "marcado" | "concluido" | "faltou" | "cancelado";
+export type Agendamento = {
+  id: string;
+  data: string;
+  inicio_min: number;
+  fim_min: number;
+  status: StatusAgendamento;
+  servico_id: string | null;
+  servico_nome: string;
+  preco_centavos: number;
+  observacoes: string | null;
+  origem: "profissional" | "cliente";
+  cancelado_pela_cliente: number;
+  cliente_id: string;
+  cliente_nome: string;
+  cliente_telefone: string;
+};
+export type IntervaloSemana = { dia: number; inicio: number; fim: number };
+export type Folga = { id: string; de: string; ate: string; motivo: string | null };
+
+export const NOMES_STATUS_AGENDAMENTO: Record<StatusAgendamento, string> = {
+  marcado: "Marcado",
+  concluido: "Atendido",
+  faltou: "Faltou",
+  cancelado: "Cancelado",
+};
+
+export const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+export const DIAS_CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+export const paraHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+export function paraMinutos(h: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(h.trim());
+  if (!m) return null;
+  const v = Number(m[1]) * 60 + Number(m[2]);
+  return v <= 1440 ? v : null;
+}
+export const diaDaSemana = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+export function somarDias(iso: string, dias: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+/** "sáb, 19/12" */
+export const diaCurto = (iso: string) => `${DIAS_CURTOS[diaDaSemana(iso)]}, ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+/** "45 min", "1h", "1h30" */
+export function duracao(min: number): string {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`;
+}
+/** "45,90" ou "45" para centavos. */
+export function centavosDe(texto: string): number | null {
+  const limpo = texto.replace(/[R$\s.]/g, "").replace(",", ".");
+  if (limpo === "") return 0;
+  const v = Number(limpo);
+  return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null;
+}
+export const valorEmTexto = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
+
+export function linkWhatsapp(telefone: string, mensagem?: string): string {
+  return `https://wa.me/55${telefone}${mensagem ? `?text=${encodeURIComponent(mensagem)}` : ""}`;
+}

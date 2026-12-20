@@ -1,6 +1,6 @@
 # Plano do app da profissional Vélora
 
-Atualizado em 19/12/2026. Fase atual: **Fase A pronta**, código em [`app/`](../app/README.md).
+Atualizado em 19/12/2026. Fase atual: **Fases A, B e C prontas**, código em [`app/`](../app/README.md).
 
 O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pensado primeiro para o celular e instalável como PWA. Usa a mesma tecnologia, o mesmo visual e o **mesmo banco** do painel admin.
 
@@ -9,7 +9,7 @@ O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pen
 | Fase | O que entra |
 | --- | --- |
 | **A. Conta e assinatura** | Cadastro com teste grátis (um por CPF), WhatsApp obrigatório, login com e-mail e senha ou Google, esqueci a senha, Minha assinatura (Pix, pagamentos, cancelamento), Meus dados |
-| B. Agenda | Serviços (nome, duração, preço), horários de atendimento com folgas e pausas, clientes, agenda do dia e da semana |
+| **B. Agenda** | Serviços (nome, duração, preço), horários de atendimento com folgas e pausas, clientes, agenda do dia e da semana |
 | C. Minha página | Logo, cores e endereço `<slug>.veloraui.com.br`, e a página pública onde a cliente final agenda sozinha |
 | D. Pesquisas e contatos | Pesquisa de satisfação depois do atendimento e lista de contatos |
 | E. Ver como e PWA | "Ver como a profissional" (Fase 5 do admin) e instalação no celular |
@@ -25,6 +25,30 @@ O Pix das clientes para a profissional (Mercado Pago da própria profissional) f
 - O endereço da página é criado a partir do nome e pode ser trocado na Fase C.
 - Ela mesma gera o Pix nos 7 dias antes do vencimento, ou a qualquer momento se estiver em atraso, suspensa ou cancelada. **\[SUPOSIÇÃO\]**
 - Senha do app: 8 caracteres ou mais, com letras e números. Sessão de 30 dias. **\[SUPOSIÇÃO\]**
+
+### Agenda (Fase B, 19/12/2026)
+
+- Horários de 15 em 15 minutos. Um serviço só aparece como livre se couber inteiro antes da pausa ou do fim do dia. **\[SUPOSIÇÃO\]**
+- Fora do horário de atendimento ou em dia de folga, dá para marcar como **encaixe**, com confirmação. Em cima de outro horário, nunca.
+- Folga marcada não desmarca ninguém: o app avisa quantos horários já existem nesses dias, e ela remarca ou cancela.
+- Toda cliente tem WhatsApp obrigatório, sem repetir na mesma conta. Ao marcar com uma "nova" cliente cujo WhatsApp já existe, o app usa a ficha que já existe.
+- Confirmação e lembrete pelo WhatsApp por enquanto são um botão que abre o WhatsApp dela com a mensagem pronta. O envio automático fica para a API oficial da Meta.
+- Serviço não é apagado, só desativado, para o histórico continuar certo. O agendamento guarda nome e preço do serviço do dia em que foi marcado.
+- Conta suspensa ou cancelada não acessa a agenda (a trava fica na API).
+- Na exclusão após 120 dias, clientes, agendamentos, serviços, horários e folgas são apagados de vez.
+
+### Minha página e agendamento online (Fase C, 19/12/2026)
+
+- A cliente final entra com a conta Google e sempre informa o WhatsApp. A conta dela é a mesma para todas as profissionais do Vélora.
+- A ficha da cliente na agenda é ligada à conta pelo WhatsApp: se a profissional já tinha a cliente cadastrada, usa a mesma ficha.
+- Padrões: antecedência mínima de 2 horas, agenda aberta 30 dias à frente, cancelar pela página até 12 horas antes. A profissional muda tudo em Minha página. **\[SUPOSIÇÃO\]**
+- Cada cliente pode ter até 3 horários marcados ao mesmo tempo com a mesma profissional, para ninguém lotar a agenda de brincadeira. **\[SUPOSIÇÃO\]**
+- Horário marcado pela página entra direto como marcado (sem a profissional aprovar). Encaixe fora do horário só pela profissional. **\[SUPOSIÇÃO\]**
+- Remarcar pela página não existe: a cliente cancela e marca de novo, ou fala no WhatsApp.
+- Conta suspensa ou cancelada: a página mostra "não disponível", sem serviços e sem WhatsApp. Página pausada ou sem serviços/horários: mostra só o botão do WhatsApp.
+- Trocar o endereço faz o link antigo parar de funcionar (a tela avisa).
+- Foto ou logo: o celular reduz para 400 px antes de enviar, e fica guardada no banco (sem armazenamento de arquivos por enquanto).
+- Aviso para a profissional quando chega um agendamento novo (e-mail ou WhatsApp) fica para depois.
 
 ## Pendências
 

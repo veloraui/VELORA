@@ -1,12 +1,17 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { CalendarDays, Globe, MessageCircleHeart, Users } from "lucide-react";
-import { api, dia, diaLongo, diasEntre, primeiroNome, type Assinatura, type Eu } from "../api";
+import { Check, ChevronRight, Globe, MessageCircleHeart } from "lucide-react";
+import { api, dia, diaLongo, diasEntre, paraHora, primeiroNome, reais, type Agendamento, type Assinatura, type Eu } from "../api";
+
+type Resumo = {
+  hoje: string;
+  agoraMin: number;
+  itens: Agendamento[];
+  proximos: number;
+  configuracao: { servicos: number; horarios: number; clientes: number; agendamentos: number };
+};
 
 type Icone = ComponentType<{ className?: string }>;
 const EM_BREVE: { titulo: string; texto: string; icone: Icone }[] = [
-  { titulo: "Agenda", texto: "Seus horários do dia e da semana, com serviços e pausas.", icone: CalendarDays },
-  { titulo: "Clientes", texto: "Ficha de cada cliente, com histórico de atendimentos.", icone: Users },
-  { titulo: "Minha página", texto: "Sua página com a sua marca, para as clientes agendarem sozinhas.", icone: Globe },
   { titulo: "Pesquisas", texto: "Pesquisa de satisfação depois de cada atendimento.", icone: MessageCircleHeart },
 ];
 
@@ -37,8 +42,10 @@ function AnelDias({ faltam, total }: { faltam: number; total: number }) {
 
 export function Inicio({ eu }: { eu: Eu }) {
   const [a, setA] = useState<Assinatura | null>(null);
+  const [r, setR] = useState<Resumo | null>(null);
   useEffect(() => {
     api<Assinatura>("/assinatura").then(setA).catch(() => {});
+    api<Resumo>("/resumo").then(setR).catch(() => {});
   }, []);
 
   let titulo = "";
@@ -77,6 +84,22 @@ export function Inicio({ eu }: { eu: Eu }) {
         {anel}
       </section>
 
+      {r && <PrimeirosPassos c={r.configuracao} />}
+      {r && <Hoje r={r} />}
+
+      <a href="#/pagina" className="vidro rounded-3xl p-5 flex items-center gap-4 hover:bg-white/80 transition">
+        <div className="w-11 h-11 rounded-xl bg-marinho/5 flex items-center justify-center shrink-0">
+          <Globe className="w-5 h-5 text-dourado-escuro" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="font-semibold">Minha página</h2>
+          <p className="text-sm text-marinho/65 truncate">
+            As clientes agendam sozinhas em <strong className="text-marinho">{eu.slug}.veloraui.com.br</strong>
+          </p>
+        </div>
+        <ChevronRight className="w-4 h-4 text-marinho/30" />
+      </a>
+
       <section>
         <h2 className="font-titulo text-2xl font-semibold mb-3">Chegando em breve</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -95,10 +118,72 @@ export function Inicio({ eu }: { eu: Eu }) {
             </div>
           ))}
         </div>
-        <p className="text-sm text-marinho/60 mt-4">
-          Seu endereço reservado: <strong className="text-marinho">{eu.slug}.veloraui.com.br</strong>
-        </p>
       </section>
     </div>
+  );
+}
+
+function PrimeirosPassos({ c }: { c: Resumo["configuracao"] }) {
+  const passos = [
+    { feito: c.servicos > 0, texto: "Cadastre seus serviços", link: "#/servicos" },
+    { feito: c.horarios > 0, texto: "Defina seus horários de atendimento", link: "#/horarios" },
+    { feito: c.agendamentos > 0, texto: "Marque o primeiro horário", link: "#/agenda" },
+    { feito: c.agendamentos > 0, texto: "Deixe sua página com a sua cara e divulgue o link", link: "#/pagina" },
+  ];
+  if (passos.every((p) => p.feito)) return null;
+  return (
+    <section className="vidro rounded-3xl p-5">
+      <h2 className="font-titulo text-2xl font-semibold mb-3">Primeiros passos</h2>
+      <ol className="space-y-2">
+        {passos.map((p, i) => (
+          <li key={p.texto}>
+            <a href={p.link} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${p.feito ? "text-marinho/50" : "bg-white/70 hover:bg-white"}`}>
+              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 ${p.feito ? "bg-emerald-100 text-emerald-700" : "bg-marinho text-white"}`}>
+                {p.feito ? <Check className="w-4 h-4" /> : i + 1}
+              </span>
+              <span className={`flex-1 ${p.feito ? "line-through" : "font-medium"}`}>{p.texto}</span>
+              {!p.feito && <ChevronRight className="w-4 h-4 text-marinho/30" />}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Hoje({ r }: { r: Resumo }) {
+  if (r.configuracao.agendamentos === 0) return null;
+  const ativos = r.itens.filter((a) => a.status !== "faltou");
+  const proxima = r.itens.find((a) => a.status === "marcado" && a.fim_min > r.agoraMin);
+  return (
+    <section className="vidro rounded-3xl p-5">
+      <div className="flex items-baseline justify-between mb-3">
+        <h2 className="font-titulo text-2xl font-semibold">Hoje</h2>
+        <a href="#/agenda" className="text-sm font-medium text-dourado-escuro hover:underline underline-offset-4">
+          Ver agenda
+        </a>
+      </div>
+      {r.itens.length === 0 ? (
+        <p className="text-sm text-marinho/60">Nada marcado para hoje.{r.proximos ? ` ${r.proximos} ${r.proximos === 1 ? "horário marcado" : "horários marcados"} nos próximos dias.` : ""}</p>
+      ) : (
+        <>
+          <p className="text-sm text-marinho/60 mb-3">
+            {ativos.length} {ativos.length === 1 ? "cliente" : "clientes"} · {reais(ativos.reduce((s, a) => s + a.preco_centavos, 0))}
+            {proxima ? ` · próxima às ${paraHora(proxima.inicio_min)}` : ""}
+          </p>
+          <ul className="divide-y divide-marinho/10">
+            {r.itens.slice(0, 6).map((a) => (
+              <li key={a.id} className={`flex items-center gap-3 py-2 text-sm ${a.status !== "marcado" ? "text-marinho/50" : ""}`}>
+                <span className="w-12 font-semibold">{paraHora(a.inicio_min)}</span>
+                <span className="flex-1 truncate">
+                  {a.cliente_nome} · {a.servico_nome}
+                </span>
+                {a.status === "concluido" && <Check className="w-4 h-4 text-emerald-600" />}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

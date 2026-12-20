@@ -7,11 +7,28 @@ import { Esqueci, Redefinir } from "./telas/Senha";
 import { GoogleSimulado } from "./telas/GoogleSimulado";
 import { Casca } from "./telas/Casca";
 import { InformarWhatsapp } from "./telas/InformarWhatsapp";
+import { PaginaPublica } from "./telas/PaginaPublica";
+
+// Em produção, <slug>.veloraui.com.br abre a página pública da profissional.
+// No computador (e em app.veloraui.com.br), a página fica em #/p/<slug>.
+const NAO_SAO_PAGINAS = ["app", "admin", "www", "localhost"];
+function slugDoEndereco(): string | null {
+  const partes = window.location.hostname.split(".");
+  if (partes.length < 3 || partes.slice(-2).join(".") !== "veloraui.com.br") return null;
+  return NAO_SAO_PAGINAS.includes(partes[0]) ? null : partes[0];
+}
 
 const PUBLICAS = ["entrar", "cadastro", "esqueci", "redefinir", "completar-cadastro", "google-simulado"];
 
 export function App() {
   const rota = useRota();
+  const slugHost = slugDoEndereco();
+  if (slugHost) return <PaginaPublica slug={slugHost} base="#/" sub={rota} />;
+  if (rota[0] === "p" && rota[1]) return <PaginaPublica slug={rota[1]} base={`#/p/${rota[1]}`} sub={rota.slice(2)} key={rota[1]} />;
+  return <AppProfissional rota={rota} />;
+}
+
+function AppProfissional({ rota }: { rota: string[] }) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [eu, setEu] = useState<Eu | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
@@ -59,8 +76,8 @@ export function App() {
     conteudo = <InformarWhatsapp eu={eu} aoSalvar={carregar} />;
   } else {
     let aba = PUBLICAS.includes(tela) || !tela ? "inicio" : tela;
-    if (bloqueada(eu.status) && aba === "inicio") aba = "assinatura";
-    conteudo = <Casca eu={eu} aba={aba} aoMudar={carregar} />;
+    if (bloqueada(eu.status) && !["assinatura", "dados"].includes(aba)) aba = "assinatura";
+    conteudo = <Casca eu={eu} aba={aba} rota={rota} aoMudar={carregar} />;
   }
 
   return (

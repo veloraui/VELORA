@@ -12,6 +12,9 @@ import { cadastrar, hoje, problemaNaSenha, publico } from "./lib/conta";
 import { concluir, contaSimulada, inicio, type ContaGoogle } from "./lib/google";
 import { criarSessao, encerrarOutrasSessoes, encerrarSessao, lerSessao } from "./lib/sessao";
 import assinatura from "./rotas/assinatura";
+import agenda from "./rotas/agenda";
+import pagina from "./rotas/pagina";
+import paginaPublica from "./rotas/publico";
 
 // Após 5 senhas erradas seguidas, o login da conta fica bloqueado por 15 minutos.
 const MAX_FALHAS = 5;
@@ -264,6 +267,9 @@ app.post("/google/completar", async (c) => {
   return c.json({ ok: true }, 201);
 });
 
+// Página pública da profissional e login da cliente final (sem a sessão da profissional).
+app.route("/", paginaPublica);
+
 // ---------- Daqui para baixo, só com sessão ----------
 
 app.use("*", async (c, next) => {
@@ -319,6 +325,8 @@ app.post("/eu/senha", async (c) => {
 });
 
 app.route("/assinatura", assinatura);
+app.route("/", agenda);
+app.route("/", pagina);
 
 app.onError((e, c) => {
   console.error(e);
