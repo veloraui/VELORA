@@ -17,6 +17,10 @@ export const dominioPaginas = (env: Env) => (env.DOMINIO_PAGINAS || "veloraui.co
 export const urlPagina = (env: Env, slug: string) =>
   env.AMBIENTE === "local" ? `http://localhost:8788/#/p/${slug}` : `https://${slug}.${dominioPaginas(env)}`;
 
+/** Endereço de uma tela dentro da página pública, ex.: pesquisa/<token>. */
+export const urlNaPagina = (env: Env, slug: string, caminho: string) =>
+  env.AMBIENTE === "local" ? `${urlPagina(env, slug)}/${caminho}` : `${urlPagina(env, slug)}/#/${caminho}`;
+
 /** "google" com as credenciais, "simulado" no computador sem elas, "desligado" em produção sem elas. */
 export const modoGoogle = (env: Env): "google" | "simulado" | "desligado" =>
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? "google" : env.AMBIENTE === "local" ? "simulado" : "desligado";

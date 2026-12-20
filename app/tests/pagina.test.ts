@@ -36,3 +36,14 @@ describe("Minha página", () => {
     expect(fotoValida(`data:image/png;base64,${"A".repeat(200_001)}`)).toBe(false);
   });
 });
+
+import { csv } from "../worker/rotas/pesquisas";
+describe("Exportação de contatos", () => {
+  it("escapa ponto e vírgula, aspas e fórmulas", () => {
+    expect(csv("Ana")).toBe("Ana");
+    expect(csv("Ana; Souza")).toBe('"Ana; Souza"');
+    expect(csv('Ana "Bia"')).toBe('"Ana ""Bia"""');
+    expect(csv("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csv(null)).toBe("");
+  });
+});

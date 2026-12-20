@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronRight, Globe, MessageCircleHeart } from "lucide-react";
 import { InstalarApp } from "../instalar";
 import { api, dia, diaLongo, diasEntre, paraHora, primeiroNome, reais, type Agendamento, type Assinatura, type Eu } from "../api";
@@ -11,10 +11,6 @@ type Resumo = {
   configuracao: { servicos: number; horarios: number; clientes: number; agendamentos: number };
 };
 
-type Icone = ComponentType<{ className?: string }>;
-const EM_BREVE: { titulo: string; texto: string; icone: Icone }[] = [
-  { titulo: "Pesquisas", texto: "Pesquisa de satisfação depois de cada atendimento.", icone: MessageCircleHeart },
-];
 
 /** Anel com os dias que faltam do teste grátis. */
 function AnelDias({ faltam, total }: { faltam: number; total: number }) {
@@ -102,25 +98,16 @@ export function Inicio({ eu }: { eu: Eu }) {
         <ChevronRight className="w-4 h-4 text-marinho/30" />
       </a>
 
-      <section>
-        <h2 className="font-titulo text-2xl font-semibold mb-3">Chegando em breve</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {EM_BREVE.map((item) => (
-            <div key={item.titulo} className="vidro rounded-2xl p-4 flex gap-3">
-              <div className="w-10 h-10 rounded-xl bg-marinho/5 flex items-center justify-center shrink-0">
-                <item.icone className="w-5 h-5 text-dourado-escuro" />
-              </div>
-              <div>
-                <h3 className="font-semibold flex items-center gap-2">
-                  {item.titulo}
-                  <span className="text-[10px] uppercase tracking-wider rounded-full bg-amarelo/30 px-2 py-0.5">Em breve</span>
-                </h3>
-                <p className="text-sm text-marinho/65 mt-0.5">{item.texto}</p>
-              </div>
-            </div>
-          ))}
+      <a href="#/avaliacoes" className="vidro rounded-3xl p-5 flex items-center gap-4 hover:bg-white/80 transition">
+        <div className="w-11 h-11 rounded-xl bg-marinho/5 flex items-center justify-center shrink-0">
+          <MessageCircleHeart className="w-5 h-5 text-dourado-escuro" />
         </div>
-      </section>
+        <div className="flex-1 min-w-0">
+          <h2 className="font-semibold">Avaliações</h2>
+          <p className="text-sm text-marinho/65">Peça a opinião das clientes depois do atendimento e mostre as melhores na sua página.</p>
+        </div>
+        <ChevronRight className="w-4 h-4 text-marinho/30" />
+      </a>
     </div>
   );
 }

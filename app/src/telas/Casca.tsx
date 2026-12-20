@@ -8,6 +8,7 @@ import { Agenda } from "./Agenda";
 import { Clientes, FichaCliente } from "./Clientes";
 import { Servicos, Voltar } from "./Servicos";
 import { Horarios } from "./Horarios";
+import { Avaliacoes } from "./Avaliacoes";
 import { MinhaPagina } from "./MinhaPagina";
 import { InstalarApp } from "../instalar";
 
@@ -31,9 +32,9 @@ export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: s
   const [saindo, setSaindo] = useState(false);
   const travada = bloqueada(eu.status);
   const menu = travada ? MENU_BLOQUEADA : MENU;
-  const conhecidas = travada ? ["assinatura", "dados"] : [...MENU.map((m) => m.id), ...DENTRO_DE_CONTA];
+  const conhecidas = travada ? ["assinatura", "dados"] : [...MENU.map((m) => m.id), ...DENTRO_DE_CONTA, "avaliacoes"];
   const atual = conhecidas.includes(aba) ? aba : menu[0].id;
-  const realce = !travada && DENTRO_DE_CONTA.includes(atual) ? "conta" : atual;
+  const realce = !travada && DENTRO_DE_CONTA.includes(atual) ? "conta" : atual === "avaliacoes" ? "clientes" : atual;
   const ro = eu.somenteLeitura;
 
   async function sair() {
@@ -94,7 +95,8 @@ export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: s
         {!travada && (atual === "assinatura" || atual === "dados") && <Voltar />}
         {atual === "inicio" && <Inicio eu={eu} />}
         {atual === "agenda" && <Agenda eu={eu} rota={rota} key={rota.join("/")} />}
-        {atual === "clientes" && (rota[1] ? <FichaCliente id={rota[1]} somenteLeitura={ro} key={rota[1]} /> : <Clientes somenteLeitura={ro} />)}
+        {atual === "clientes" && (rota[1] ? <FichaCliente id={rota[1]} somenteLeitura={ro} key={rota[1]} /> : <Clientes somenteLeitura={ro} nomeProfissional={eu.nome} />)}
+        {atual === "avaliacoes" && <Avaliacoes somenteLeitura={ro} />}
         {atual === "conta" && <Conta eu={eu} />}
         {atual === "servicos" && <Servicos somenteLeitura={ro} />}
         {atual === "horarios" && <Horarios somenteLeitura={ro} />}

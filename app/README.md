@@ -90,6 +90,13 @@ O app usa o mesmo "hoje" que o simulador de dias do admin.
 26. **Ver como (admin):** na ficha de uma profissional, **Ver como a profissional**, escreva o motivo e **Abrir o app**. Abre uma aba com o app dela e uma faixa azul no topo. Nada pode ser alterado (a API recusa), e a sessão acaba em 15 minutos ou no **Sair** da faixa. Início e fim ficam na **Auditoria**.
 27. **Instalar no celular:** em **Conta**, o cartão **Instale o Vélora no celular** mostra como instalar (no iPhone, Compartilhar → Adicionar à Tela de Início; no Android, o botão Instalar). No computador, o Chrome mostra o ícone de instalar na barra de endereço.
 
+### Fase D: pesquisas e contatos
+
+28. **Pedir avaliação:** na Agenda, toque num horário e marque **Atendida**. A janela oferece **Pedir avaliação pelo WhatsApp**, que abre o WhatsApp da cliente com o link pronto.
+29. **Responder como cliente:** abra o link. A cliente escolhe de 1 a 5 estrelas, pode comentar e decidir se o comentário aparece na página. Não precisa entrar com o Google.
+30. **Clientes → Avaliações:** nota média, quantas de cada nota e os comentários. Marque **Mostrar na minha página** nos que a cliente permitiu: eles aparecem na página pública, com a nota média no topo.
+31. **Contatos:** em Clientes, os filtros **Aniversariantes do mês**, **Sumidas há 60 dias** e **Novas** mostram um botão verde com uma mensagem pronta no WhatsApp. **Exportar contatos (Excel)** baixa a lista completa.
+
 ## Login com Google de verdade
 
 Sem as chaves, no computador o Google é simulado e em produção o botão some. Para ligar:
