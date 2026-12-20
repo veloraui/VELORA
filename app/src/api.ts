@@ -41,6 +41,7 @@ export type Eu = {
   temSenha: boolean;
   temGoogle: boolean;
   somenteLeitura: boolean;
+  verComoAte: string | null;
   hoje: string;
 };
 

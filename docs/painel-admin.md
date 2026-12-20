@@ -111,7 +111,7 @@ O botão abre o app da profissional exatamente como ela vê, em modo somente lei
 6. Os Termos de Uso preveem esse acesso para suporte.
 
 - **Modo edição** fica fora do MVP. Se entrar depois, exige confirmação extra e registra cada alteração na auditoria. **\[SUPOSIÇÃO\]**
-- **Dependência:** o botão só funciona quando o app da profissional existir. No MVP do admin ele pode nascer desativado.
+- Feito em 19/12/2026 (Fase E do app), como descrito acima.
 
 ## Automações diárias
 

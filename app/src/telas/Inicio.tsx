@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { Check, ChevronRight, Globe, MessageCircleHeart } from "lucide-react";
+import { InstalarApp } from "../instalar";
 import { api, dia, diaLongo, diasEntre, paraHora, primeiroNome, reais, type Agendamento, type Assinatura, type Eu } from "../api";
 
 type Resumo = {
@@ -85,6 +86,7 @@ export function Inicio({ eu }: { eu: Eu }) {
       </section>
 
       {r && <PrimeirosPassos c={r.configuracao} />}
+      {!eu.somenteLeitura && <InstalarApp dispensavel />}
       {r && <Hoje r={r} />}
 
       <a href="#/pagina" className="vidro rounded-3xl p-5 flex items-center gap-4 hover:bg-white/80 transition">

@@ -30,6 +30,8 @@ export const NOMES_ACOES: Record<string, string> = {
   cancelamento_desfeito: "Cancelamento desfeito",
   redefinicao_senha_enviada: "Link de senha enviado",
   senha_redefinida: "Profissional trocou a senha",
+  ver_como_iniciado: "Ver como a profissional (início)",
+  ver_como_encerrado: "Ver como a profissional (fim)",
 };
 
 export function corAcao(acao: string): string {

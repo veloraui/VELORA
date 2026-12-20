@@ -20,6 +20,28 @@ function gravarCookie(c: Context<AppEnv>, token: string) {
   });
 }
 
+/** "Ver como a profissional" (admin): sessão somente leitura de 15 minutos, sem renovar. */
+export const DURACAO_VER_COMO_MS = 15 * 60 * 1000;
+
+export async function criarSessaoVerComo(c: Context<AppEnv>, profissionalId: string, adminEmail: string): Promise<void> {
+  const token = paraBase64Url(bytesAleatorios(32));
+  const agora = Date.now();
+  const iso = new Date(agora).toISOString();
+  await c.env.DB.prepare(
+    `INSERT INTO sessoes_profissional (token_hash, profissional_id, criada_em, ultimo_uso_em, expira_em, somente_leitura, admin_email, ip, aparelho)
+     VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+  )
+    .bind(await sha256Hex(token), profissionalId, iso, iso, new Date(agora + DURACAO_VER_COMO_MS).toISOString(), adminEmail, c.get("ip"), c.get("aparelho"))
+    .run();
+  setCookie(c, nomeCookie(c), token, {
+    httpOnly: true,
+    secure: c.env.AMBIENTE !== "local",
+    sameSite: "Lax",
+    path: "/",
+    maxAge: DURACAO_VER_COMO_MS / 1000,
+  });
+}
+
 export async function criarSessao(c: Context<AppEnv>, profissionalId: string): Promise<void> {
   const token = paraBase64Url(bytesAleatorios(32));
   const agora = Date.now();
@@ -37,15 +59,17 @@ export async function criarSessao(c: Context<AppEnv>, profissionalId: string): P
 }
 
 /** Confere o cookie e devolve a profissional dona da sessão (ou null). */
-export async function lerSessao(c: Context<AppEnv>): Promise<{ prof: Profissional; somenteLeitura: boolean } | null> {
+export async function lerSessao(
+  c: Context<AppEnv>,
+): Promise<{ prof: Profissional; somenteLeitura: boolean; adminEmail: string | null; expiraEm: string } | null> {
   const token = getCookie(c, nomeCookie(c));
   if (!token) return null;
   const hash = await sha256Hex(token);
   const s = await c.env.DB.prepare(
-    `SELECT profissional_id, ultimo_uso_em, expira_em, somente_leitura FROM sessoes_profissional WHERE token_hash = ?`,
+    `SELECT profissional_id, ultimo_uso_em, expira_em, somente_leitura, admin_email FROM sessoes_profissional WHERE token_hash = ?`,
   )
     .bind(hash)
-    .first<{ profissional_id: string; ultimo_uso_em: string; expira_em: string; somente_leitura: number }>();
+    .first<{ profissional_id: string; ultimo_uso_em: string; expira_em: string; somente_leitura: number; admin_email: string | null }>();
   if (!s) return null;
   const agora = Date.now();
   if (agora > Date.parse(s.expira_em)) {
@@ -68,7 +92,7 @@ export async function lerSessao(c: Context<AppEnv>): Promise<{ prof: Profissiona
     ]);
     gravarCookie(c, token);
   }
-  return { prof, somenteLeitura: !!s.somente_leitura };
+  return { prof, somenteLeitura: !!s.somente_leitura, adminEmail: s.admin_email, expiraEm: s.expira_em };
 }
 
 export async function encerrarSessao(c: Context<AppEnv>): Promise<void> {

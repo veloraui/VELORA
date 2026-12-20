@@ -1,6 +1,6 @@
 # Plano do app da profissional Vélora
 
-Atualizado em 19/12/2026. Fase atual: **Fases A, B e C prontas**, código em [`app/`](../app/README.md).
+Atualizado em 19/12/2026. Fase atual: **Fases A, B, C e E prontas** (falta a D), código em [`app/`](../app/README.md).
 
 O app é o que cada profissional usa no dia a dia, em `app.veloraui.com.br`, pensado primeiro para o celular e instalável como PWA. Usa a mesma tecnologia, o mesmo visual e o **mesmo banco** do painel admin.
 
@@ -49,6 +49,13 @@ O Pix das clientes para a profissional (Mercado Pago da própria profissional) f
 - Trocar o endereço faz o link antigo parar de funcionar (a tela avisa).
 - Foto ou logo: o celular reduz para 400 px antes de enviar, e fica guardada no banco (sem armazenamento de arquivos por enquanto).
 - Aviso para a profissional quando chega um agendamento novo (e-mail ou WhatsApp) fica para depois.
+
+### Ver como e app no celular (Fase E, 19/12/2026)
+
+- O admin pede um motivo, cria um código de uso único (60 segundos) e abre o app numa aba nova. O app troca o código por uma sessão **somente leitura** de 15 minutos, sem renovar. A API recusa qualquer gravação nessa sessão.
+- A auditoria registra o início (com o motivo) e o fim, quando o sócio clica em Sair. Se a sessão só expirar, fica registrado só o início.
+- O app é instalável (PWA): ícone na tela inicial, tela cheia e atalhos para Agenda e Clientes. Sem internet, abre a última versão das telas, mas nunca guarda dados das clientes no aparelho.
+- Notificações no celular (push) ficam para depois.
 
 ## Pendências
 
