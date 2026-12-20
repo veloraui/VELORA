@@ -67,5 +67,5 @@ O Pix das clientes para a profissional (Mercado Pago da própria profissional) f
 
 ## Pendências
 
-- [ ] Termos de Uso e Política de Privacidade (o cadastro já pede o aceite, mas ainda sem os textos)
+- [x] Termos de Uso e Política de Privacidade no app (`#/termos` e `#/privacidade`). Faltam o nome e o CPF do responsável e os e-mails, em `app/src/telas/Legal.tsx`, e a revisão jurídica
 - [ ] Chaves do Google Cloud para o login com Google de verdade

@@ -31,6 +31,7 @@ import {
 } from "../api";
 import { AreaTexto, Aviso, Caixa, Campo, Erro, Janela } from "../ui";
 import { Estrelas, notaEmTexto } from "./Avaliacoes";
+import { Privacidade, Termos } from "./Legal";
 
 // Fase C: a página pública da profissional. A cliente escolhe serviço, dia e horário,
 // entra com o Google (WhatsApp obrigatório) e confirma. Também vê e cancela os horários dela.
@@ -142,6 +143,8 @@ export function PaginaPublica({
     );
   if (!d) return <p className="p-8 text-center text-marinho/60">Carregando…</p>;
 
+  if (sub[0] === "termos") return <Termos voltar={base} />;
+  if (sub[0] === "privacidade") return <Privacidade voltar={base} />;
   if (sub[0] === "pesquisa" && sub[1])
     return <PesquisaCliente d={d} token={sub[1]} base={base} />;
   if (sub[0] === "google-simulado")
@@ -293,6 +296,15 @@ export function PaginaPublica({
           <p>
             Agenda online por{" "}
             <strong className="font-titulo text-sm">Vélora</strong>
+          </p>
+          <p>
+            <a href={`${base.replace(/\/$/, "")}/termos`} className="underline">
+              Termos de Uso
+            </a>{" "}
+            ·{" "}
+            <a href={`${base.replace(/\/$/, "")}/privacidade`} className="underline">
+              Privacidade
+            </a>
           </p>
           {d.google === "simulado" && (
             <p className="inline-block rounded-full bg-amarelo/90 text-marinho px-3 py-1 font-semibold">
@@ -592,6 +604,17 @@ function Confirmar({
             precisa criar senha.
           </p>
           <BotaoGoogleCliente slug={d.slug} />
+          <p className="text-xs text-marinho/50 text-center">
+            Ao entrar, você aceita os{" "}
+            <a href="/#/termos" target="_blank" rel="noreferrer" className="underline">
+              Termos de Uso
+            </a>{" "}
+            e a{" "}
+            <a href="/#/privacidade" target="_blank" rel="noreferrer" className="underline">
+              Política de Privacidade
+            </a>
+            .
+          </p>
         </div>
       ) : !d.conta.telefone ? (
         <InformarWhatsappCliente d={d} aoSalvar={aoRecarregar} />

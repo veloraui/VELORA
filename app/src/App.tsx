@@ -8,6 +8,7 @@ import { GoogleSimulado } from "./telas/GoogleSimulado";
 import { Casca } from "./telas/Casca";
 import { InformarWhatsapp } from "./telas/InformarWhatsapp";
 import { PaginaPublica } from "./telas/PaginaPublica";
+import { Privacidade, Termos } from "./telas/Legal";
 
 // Em produção, <slug>.veloraui.com.br abre a página pública da profissional.
 // No computador (e em app.veloraui.com.br), a página fica em #/p/<slug>.
@@ -60,7 +61,10 @@ function AppProfissional({ rota }: { rota: string[] }) {
   const tela = rota[0];
   let conteudo;
   // O link de redefinir senha abre mesmo com outra sessão aberta.
-  if (tela === "redefinir") conteudo = <Redefinir token={rota[1] ?? ""} aoEntrar={carregar} />;
+  // Termos e Privacidade abrem com ou sem login.
+  if (tela === "termos") conteudo = <Termos voltar={estado.logado ? "#/conta" : "#/cadastro"} />;
+  else if (tela === "privacidade") conteudo = <Privacidade voltar={estado.logado ? "#/conta" : "#/cadastro"} />;
+  else if (tela === "redefinir") conteudo = <Redefinir token={rota[1] ?? ""} aoEntrar={carregar} />;
   else if (!estado.logado || !eu) {
     const aoEntrar = () => {
       ir("inicio");

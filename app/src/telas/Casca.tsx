@@ -155,6 +155,15 @@ function Conta({ eu }: { eu: Eu }) {
         ))}
       </ul>
       <InstalarApp />
+      <p className="text-center text-xs text-marinho/50">
+        <a href="#/termos" className="underline">
+          Termos de Uso
+        </a>{" "}
+        ·{" "}
+        <a href="#/privacidade" className="underline">
+          Política de Privacidade
+        </a>
+      </p>
     </div>
   );
 }

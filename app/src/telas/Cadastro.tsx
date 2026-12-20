@@ -46,7 +46,15 @@ function AvisoCpfUsado({ estado, enviando, aoAceitar }: { estado: Estado; envian
 function Termos({ marcado, aoMudar }: { marcado: boolean; aoMudar: (v: boolean) => void }) {
   return (
     <Caixa marcado={marcado} aoMudar={aoMudar}>
-      Li e aceito os Termos de Uso e a Política de Privacidade do Vélora.
+      Li e aceito os{" "}
+      <a href="/#/termos" target="_blank" rel="noreferrer" className="underline">
+        Termos de Uso
+      </a>{" "}
+      e a{" "}
+      <a href="/#/privacidade" target="_blank" rel="noreferrer" className="underline">
+        Política de Privacidade
+      </a>{" "}
+      do Vélora.
     </Caixa>
   );
 }
