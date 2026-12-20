@@ -5,6 +5,9 @@
   "name": "velora-app",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // Sem endereço *.workers.dev: o acesso é só pelos domínios veloraui.com.br.
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -16,7 +19,7 @@
       "binding": "DB",
       "database_name": "velora-admin",
       // O mesmo ID do admin/wrangler.jsonc. Para testar no computador, não precisa mexer.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "75a6b058-2d0c-403b-8de1-65f17f36ed1f",
       "migrations_dir": "../admin/migrations"
     }
   ],
