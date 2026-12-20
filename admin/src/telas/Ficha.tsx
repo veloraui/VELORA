@@ -52,7 +52,7 @@ const ORIGENS: Record<string, string> = { socio: "pelos sócios", automatico: "a
 export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | null; aoExpirar: () => void }) {
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | "senha" | AcaoFicha | null>(null);
+  const [janela, setJanela] = useState<"editar" | "suspender" | "reativar" | "senha" | "ver" | AcaoFicha | null>(null);
 
   const carregar = useCallback(() => {
     api<Resposta>(`/profissionais/${encodeURIComponent(id)}`)
@@ -131,7 +131,7 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
               <Ban className="w-4 h-4" /> Suspender
             </BotaoSecundario>
           ) : null}
-          <BotaoSecundario disabled title="Chega quando o app da profissional existir (Fase 5)">
+          <BotaoSecundario onClick={() => setJanela("ver")}>
             <Eye className="w-4 h-4" /> Ver como a profissional
           </BotaoSecundario>
         </div>}
@@ -250,6 +250,7 @@ export function Ficha({ id, config, aoExpirar }: { id: string; config: Config | 
         </section>
       </div>
 
+      {janela === "ver" && <JanelaVerComo p={p} aoFechar={fechar} aoExpirar={aoExpirar} />}
       {janela === "senha" && <JanelaSenha p={p} criar={!dados.acesso.temSenha} aoFechar={fechar} aoExpirar={aoExpirar} />}
       {janela === "editar" && <JanelaEditar p={p} aoFechar={fechar} aoConcluir={concluir} aoExpirar={aoExpirar} />}
       {(janela === "suspender" || janela === "reativar") && (
@@ -586,6 +587,54 @@ function JanelaSenha({ p, criar, aoFechar, aoExpirar }: { p: Profissional; criar
           </div>
         </>
       )}
+    </Janela>
+  );
+}
+
+/** Abre o app como a profissional vê, numa aba nova, só para leitura. Pede o motivo (fica na auditoria). */
+function JanelaVerComo({ p, aoFechar, aoExpirar }: { p: Profissional; aoFechar: () => void; aoExpirar: () => void }) {
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function abrir(e: FormEvent) {
+    e.preventDefault();
+    // A aba abre já no clique (senão o navegador bloqueia) e recebe o endereço quando o código chega.
+    const aba = window.open("about:blank", "_blank");
+    setEnviando(true);
+    setErro(null);
+    try {
+      const r = await api<{ url: string }>(`/profissionais/${encodeURIComponent(p.id)}/ver-como`, { corpo: { motivo } });
+      if (aba) aba.location.href = r.url;
+      else window.location.href = r.url;
+      aoFechar();
+    } catch (err) {
+      aba?.close();
+      if (err instanceof ErroApi && err.status === 401) return aoExpirar();
+      setErro((err as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <Janela titulo="Ver como a profissional" aoFechar={aoFechar}>
+      <form onSubmit={abrir}>
+        <p className="text-sm text-marinho/75 mb-4">
+          Abre o app de <strong>{p.nome}</strong> numa aba nova, do jeito que ela vê, por 15 minutos. Nada pode ser alterado. O acesso e o
+          motivo ficam na auditoria.
+        </p>
+        <Erro mensagem={erro} />
+        <Campo rotulo="Motivo" placeholder="Ex.: suporte sobre a agenda" value={motivo} onChange={(e) => setMotivo(e.target.value)} required maxLength={200} autoFocus />
+        <div className="flex gap-3">
+          <BotaoSecundario onClick={aoFechar} className="flex-1">
+            Cancelar
+          </BotaoSecundario>
+          <div className="flex-1">
+            <Botao disabled={enviando || motivo.trim().length < 3}>{enviando ? "Abrindo…" : "Abrir o app"}</Botao>
+          </div>
+        </div>
+      </form>
     </Janela>
   );
 }

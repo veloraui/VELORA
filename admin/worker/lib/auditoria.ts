@@ -28,7 +28,9 @@ export type Acao =
   | "cancelamento_agendado"
   | "cancelamento_desfeito"
   | "redefinicao_senha_enviada"
-  | "senha_redefinida";
+  | "senha_redefinida"
+  | "ver_como_iniciado"
+  | "ver_como_encerrado";
 
 type Detalhes = {
   email?: string | null;

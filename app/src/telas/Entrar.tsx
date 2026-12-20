@@ -6,6 +6,8 @@ const AVISOS: Record<string, string> = {
   "erro-google": "Não deu para entrar com o Google. Tente de novo.",
   "conta-excluida": "Essa conta foi excluída. Crie uma conta nova para voltar ao Vélora.",
   "google-desligado": "O login com Google ainda não está disponível. Entre com e-mail e senha.",
+  "ver-como-invalido": "Esse link do Ver como já foi usado ou passou de 1 minuto. Volte ao admin e clique de novo.",
+  "ver-como-fim": "O Ver como terminou. Para ver de novo, volte ao admin.",
 };
 
 export function Entrar({ estado, aviso, aoEntrar }: { estado: Estado; aviso?: string; aoEntrar: () => void }) {

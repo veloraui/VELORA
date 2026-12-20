@@ -10,7 +10,7 @@ import { enviarRedefinicao } from "../../admin/worker/lib/redefinicao";
 import { emailValido, somenteDigitos, whatsappValido } from "../../admin/worker/lib/regras";
 import { cadastrar, hoje, problemaNaSenha, publico } from "./lib/conta";
 import { concluir, contaSimulada, inicio, type ContaGoogle } from "./lib/google";
-import { criarSessao, encerrarOutrasSessoes, encerrarSessao, lerSessao } from "./lib/sessao";
+import { criarSessao, criarSessaoVerComo, encerrarOutrasSessoes, encerrarSessao, lerSessao } from "./lib/sessao";
 import assinatura from "./rotas/assinatura";
 import agenda from "./rotas/agenda";
 import pagina from "./rotas/pagina";
@@ -115,8 +115,31 @@ app.post("/entrar", async (c) => {
 });
 
 app.post("/sair", async (c) => {
+  const s = await lerSessao(c);
+  if (s?.somenteLeitura) {
+    await registrarSistema(c.env, "ver_como_encerrado", { email: s.adminEmail, profissionalId: s.prof.id, motivo: "Saiu pelo botão da faixa" }, "app");
+  }
   await encerrarSessao(c);
   return c.json({ ok: true });
+});
+
+// "Ver como a profissional": o admin manda um código de uso único (60 s) e o app abre uma sessão
+// somente leitura de 15 minutos. A trava de gravação fica no middleware de sessão, mais abaixo.
+app.get("/ver-como", async (c) => {
+  const codigo = c.req.query("codigo") ?? "";
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(codigo)) return c.redirect("/#/entrar/ver-como-invalido");
+  const hash = await sha256Hex(codigo);
+  const agora = new Date().toISOString();
+  const r = await c.env.DB.prepare(
+    `UPDATE codigos_ver_como SET usado_em = ? WHERE codigo_hash = ? AND usado_em IS NULL AND expira_em >= ? RETURNING profissional_id, admin_email`,
+  )
+    .bind(agora, hash, agora)
+    .first<{ profissional_id: string; admin_email: string }>();
+  if (!r) return c.redirect("/#/entrar/ver-como-invalido");
+  const prof = await c.env.DB.prepare(`SELECT id FROM profissionais WHERE id = ? AND excluida_em IS NULL`).bind(r.profissional_id).first();
+  if (!prof) return c.redirect("/#/entrar/ver-como-invalido");
+  await criarSessaoVerComo(c, r.profissional_id, r.admin_email);
+  return c.redirect("/#/inicio");
 });
 
 // ---------- Esqueci a senha ----------
@@ -277,6 +300,7 @@ app.use("*", async (c, next) => {
   if (!s) return erro(c, 401, "Sua sessão acabou. Entre de novo.");
   c.set("prof", s.prof);
   c.set("somenteLeitura", s.somenteLeitura);
+  c.set("verComoAte", s.somenteLeitura ? s.expiraEm : null);
   // "Ver como a profissional" (admin): a trava de somente leitura fica aqui, no servidor.
   if (s.somenteLeitura && c.req.method !== "GET" && c.req.path !== "/api/sair") {
     return erro(c, 403, "Modo somente leitura: nada pode ser alterado.");
@@ -286,7 +310,7 @@ app.use("*", async (c, next) => {
 
 app.get("/eu", async (c) => {
   const p = c.get("prof");
-  return c.json({ ...publico(p), somenteLeitura: c.get("somenteLeitura"), hoje: await hoje(c.env), pagamentos: modoPagamentos(c.env) });
+  return c.json({ ...publico(p), somenteLeitura: c.get("somenteLeitura"), verComoAte: c.get("verComoAte"), hoje: await hoje(c.env), pagamentos: modoPagamentos(c.env) });
 });
 
 app.post("/eu/dados", async (c) => {

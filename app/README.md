@@ -85,6 +85,11 @@ O app usa o mesmo "hoje" que o simulador de dias do admin.
 24. **Seus horários:** de volta à página, a cliente vê os horários dela e pode cancelar dentro do prazo. A profissional vê "Cancelado pela cliente".
 25. **Pausar:** desmarque **Aceitar agendamentos pela página**. A página continua no ar só com o botão do WhatsApp.
 
+### Fase E: Ver como e app no celular
+
+26. **Ver como (admin):** na ficha de uma profissional, **Ver como a profissional**, escreva o motivo e **Abrir o app**. Abre uma aba com o app dela e uma faixa azul no topo. Nada pode ser alterado (a API recusa), e a sessão acaba em 15 minutos ou no **Sair** da faixa. Início e fim ficam na **Auditoria**.
+27. **Instalar no celular:** em **Conta**, o cartão **Instale o Vélora no celular** mostra como instalar (no iPhone, Compartilhar → Adicionar à Tela de Início; no Android, o botão Instalar). No computador, o Chrome mostra o ícone de instalar na barra de endereço.
+
 ## Login com Google de verdade
 
 Sem as chaves, no computador o Google é simulado e em produção o botão some. Para ligar:

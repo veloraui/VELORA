@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import type { AppEnv } from "../env";
 import { registrar } from "../lib/auditoria";
 import { lerConfig } from "../lib/config";
-import { hashCpf } from "../lib/cripto";
+import { bytesAleatorios, hashCpf, paraBase64Url, sha256Hex } from "../lib/cripto";
 import { enviarRedefinicao } from "../lib/redefinicao";
 import {
   cpfValido,
@@ -467,6 +467,35 @@ rotas.post("/:id/redefinir-senha", async (c) => {
   if (r.resultado === "falhou") return erro(c, 409, "O e-mail não saiu. Veja o motivo em E-mails e tente de novo.");
   await registrar(c, "redefinicao_senha_enviada", { profissionalId: p.id, depois: { para: p.email, criar_senha: !p.senha_hash } });
   return c.json({ ok: true, para: p.email, link: c.env.AMBIENTE === "local" ? r.link : null });
+});
+
+// "Ver como a profissional": código de uso único (60 segundos) que o app troca por uma sessão
+// somente leitura de 15 minutos. A trava de leitura fica na API do app.
+rotas.post("/:id/ver-como", async (c) => {
+  const { p, falha } = await carregar(c);
+  if (!p) return falha;
+  if (p.excluida_em) return erro(c, 409, "A conta foi excluída. Não há o que ver.");
+  let b: Record<string, unknown> = {};
+  try {
+    b = (await c.req.json()) as Record<string, unknown>;
+  } catch {
+    /* sem corpo */
+  }
+  const motivo = typeof b.motivo === "string" ? b.motivo.trim().slice(0, 200) : "";
+  if (motivo.length < 3) return erro(c, 400, "Diga em poucas palavras o motivo (ex.: suporte sobre a agenda).");
+  const email =
+    c.get("emailAccess") || (await c.env.DB.prepare(`SELECT email FROM conta_admin WHERE id = 1`).first<{ email: string }>())?.email || "admin";
+  const codigo = paraBase64Url(bytesAleatorios(32));
+  const agora = Date.now();
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO codigos_ver_como (codigo_hash, profissional_id, admin_email, motivo, criado_em, expira_em) VALUES (?, ?, ?, ?, ?, ?)`,
+    ).bind(await sha256Hex(codigo), p.id, email, motivo, new Date(agora).toISOString(), new Date(agora + 60_000).toISOString()),
+    c.env.DB.prepare(`DELETE FROM codigos_ver_como WHERE expira_em < ?`).bind(new Date(agora - 86_400_000).toISOString()),
+  ]);
+  await registrar(c, "ver_como_iniciado", { profissionalId: p.id, motivo });
+  const urlApp = c.env.AMBIENTE === "local" ? "http://localhost:8788" : c.env.URL_APP || "https://app.veloraui.com.br";
+  return c.json({ url: `${urlApp}/api/ver-como?codigo=${codigo}` });
 });
 
 export default rotas;

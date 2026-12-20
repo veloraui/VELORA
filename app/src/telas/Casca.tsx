@@ -9,6 +9,7 @@ import { Clientes, FichaCliente } from "./Clientes";
 import { Servicos, Voltar } from "./Servicos";
 import { Horarios } from "./Horarios";
 import { MinhaPagina } from "./MinhaPagina";
+import { InstalarApp } from "../instalar";
 
 type Icone = ComponentType<{ className?: string; strokeWidth?: number }>;
 const MENU: { id: string; rotulo: string; icone: Icone }[] = [
@@ -38,7 +39,7 @@ export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: s
   async function sair() {
     setSaindo(true);
     await api("/sair", { corpo: {} }).catch(() => {});
-    window.location.hash = "#/entrar";
+    window.location.hash = ro ? "#/entrar/ver-como-fim" : "#/entrar";
     aoMudar();
   }
 
@@ -46,8 +47,11 @@ export function Casca({ eu, aba, rota, aoMudar }: { eu: Eu; aba: string; rota: s
     <div className="min-h-screen pb-6 sm:pb-10">
       {eu.somenteLeitura && (
         <div className="sticky top-0 z-40 bg-marinho text-white text-sm px-4 py-2 flex items-center justify-center gap-3">
-          Você está vendo a conta de {eu.nome} como admin. Somente leitura.
-          <button onClick={sair} className="rounded-full bg-amarelo text-marinho font-semibold px-3 py-0.5">
+          <span>
+            Você está vendo a conta de <strong>{eu.nome}</strong> como admin. Somente leitura
+            {eu.verComoAte ? `, até ${new Date(eu.verComoAte).toLocaleTimeString("pt-BR", { timeZone: "America/Recife", hour: "2-digit", minute: "2-digit" })}` : ""}.
+          </span>
+          <button onClick={sair} className="rounded-full bg-amarelo text-marinho font-semibold px-3 py-0.5 shrink-0">
             Sair
           </button>
         </div>
@@ -148,6 +152,7 @@ function Conta({ eu }: { eu: Eu }) {
           </li>
         ))}
       </ul>
+      <InstalarApp />
     </div>
   );
 }

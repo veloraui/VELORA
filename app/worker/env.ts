@@ -55,6 +55,8 @@ export type Variaveis = {
   aparelho: string;
   prof: Profissional;
   somenteLeitura: boolean;
+  /** Fim da sessão do "Ver como" (só nela). */
+  verComoAte: string | null;
 };
 
 export type AppEnv = { Bindings: Env; Variables: Variaveis };
