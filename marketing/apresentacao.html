@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vélora · Apresentação para profissionais</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --marinho:#0B1F3A; --dourado:#C9A227; --amarelo:#F5C518; --marfim:#F7F4EC;
+    --dourado-escuro:#7D6310; --texto:#2A3A52; --suave:#5B6B80;
+  }
+  @page{ size:1280px 720px; margin:0 }
+  *{ box-sizing:border-box; margin:0; padding:0 }
+  html,body{ background:#ddd }
+  body{ font-family:Inter, sans-serif; color:var(--texto); -webkit-print-color-adjust:exact; print-color-adjust:exact }
+  .slide{ width:1280px; height:720px; position:relative; overflow:hidden; page-break-after:always; break-after:page; background:var(--marfim) }
+  .slide:last-child{ page-break-after:auto; break-after:auto }
+  .escuro{ background:radial-gradient(ellipse at 75% 30%, #163257 0%, var(--marinho) 60%); color:var(--marfim) }
+  h1,h2,.serif{ font-family:"Cormorant Garamond", serif; font-weight:500; letter-spacing:-.3px }
+  h2{ font-size:52px; line-height:1.04; color:var(--marinho) }
+  .escuro h2{ color:var(--marfim) }
+  .rotulo{ font-size:13px; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(--dourado-escuro) }
+  .escuro .rotulo{ color:var(--dourado) }
+  .rodape{ position:absolute; left:72px; right:72px; bottom:28px; display:flex; justify-content:space-between; font-size:11.5px; color:#8C96A3 }
+  .escuro .rodape{ color:#7F8FA6 }
+
+  /* celular */
+  .cel{ position:absolute; width:286px; border-radius:46px; background:#0d1626; padding:9px;
+        box-shadow:0 30px 60px -18px rgba(11,31,58,.45), 0 0 0 1.5px rgba(201,162,39,.55) }
+  .cel img{ display:block; width:100%; border-radius:37px }
+
+  /* listas */
+  .lista{ list-style:none; display:flex; flex-direction:column; gap:20px }
+  .lista li{ display:flex; gap:16px; align-items:flex-start; font-size:17.5px; line-height:1.45 }
+  .lista b{ color:var(--marinho); font-weight:600 }
+  .check{ flex:none; width:28px; height:28px; border-radius:50%; background:var(--marinho); color:var(--amarelo);
+          display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; margin-top:1px }
+  .dor{ display:inline-flex; align-items:center; gap:10px; background:#fff; border:1px solid #E6DFC9; border-radius:999px;
+        padding:8px 18px 8px 10px; font-size:14px; color:var(--texto); margin-bottom:22px }
+  .dor span{ background:var(--amarelo); color:var(--marinho); font-weight:700; border-radius:999px; padding:3px 10px; font-size:12px; letter-spacing:.5px }
+  .destaque{ color:var(--dourado-escuro); font-family:"Cormorant Garamond", serif; font-style:italic }
+</style>
+</head>
+<body>
+
+<!-- 1 · CAPA -->
+<section class="slide escuro">
+  <div style="position:absolute; left:88px; top:96px; width:620px">
+    <img src="../brand/logos/icone-marinho-512.png" style="width:118px; height:118px; margin-left:-14px">
+    <div class="serif" style="font-size:64px; letter-spacing:16px; margin-top:6px">VÉLORA</div>
+    <div style="display:flex; align-items:center; gap:14px; margin-top:6px">
+      <div style="width:46px; height:1px; background:var(--dourado)"></div>
+      <div class="serif" style="font-style:italic; font-size:25px; color:var(--dourado)">feito para quem embeleza</div>
+      <div style="width:46px; height:1px; background:var(--dourado)"></div>
+    </div>
+    <h1 style="font-size:46px; line-height:1.12; margin-top:44px; color:var(--marfim)">
+      Sua agenda, suas clientes e sua página de agendamento em <span style="color:var(--amarelo)">um só app</span>.
+    </h1>
+    <p style="font-size:18px; line-height:1.55; color:#C5CEDB; margin-top:22px; max-width:520px">
+      Para cabeleireiras, cabeleireiros, nail designers e profissionais da beleza que querem menos bagunça e mais tempo para atender.
+    </p>
+  </div>
+  <div class="cel" style="right:150px; top:70px; transform:rotate(4deg)"><img src="imagens/tela-inicio.png"></div>
+  <div class="rodape"><span>Apresentação Vélora · 2026</span><span>app.veloraui.com.br</span></div>
+</section>
+
+<!-- 2 · DORES -->
+<section class="slide">
+  <div style="position:absolute; left:88px; top:104px; right:88px">
+    <div class="rotulo">O dia a dia de quem atende</div>
+    <h2 style="margin-top:12px">Você se reconhece?</h2>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:22px; margin-top:44px">
+      <div class="card-dor"><div class="n">1</div><h3>Agenda no caderno e no WhatsApp</h3><p>Horários perdidos no meio das conversas e o risco de marcar duas clientes na mesma hora.</p></div>
+      <div class="card-dor"><div class="n">2</div><h3>“Tem horário amanhã?”</h3><p>Respondendo mensagem o dia todo, inclusive à noite, no domingo e no meio de um atendimento.</p></div>
+      <div class="card-dor"><div class="n">3</div><h3>Clientes que somem</h3><p>Quem parou de vir passa despercebida, e a data do aniversário dela também.</p></div>
+      <div class="card-dor"><div class="n">4</div><h3>Sem saber quanto entrou</h3><p>No fim do dia fica a dúvida: quantas atendi e quanto isso rendeu?</p></div>
+    </div>
+    <div style="margin-top:52px; display:flex; align-items:center; gap:18px">
+      <div style="width:54px; height:1px; background:var(--dourado)"></div>
+      <div class="serif" style="font-size:31px; color:var(--marinho)">O Vélora resolve isso <span class="destaque">no seu celular</span>, em poucos toques.</div>
+    </div>
+  </div>
+  <style>
+    .card-dor{ background:#fff; border-radius:22px; padding:32px 26px 36px; min-height:300px; border:1px solid #ECE6D3; box-shadow:0 14px 30px -20px rgba(11,31,58,.35) }
+    .card-dor .n{ width:40px; height:40px; border-radius:50%; border:1.5px solid var(--dourado); color:var(--dourado-escuro);
+                  font-family:"Cormorant Garamond",serif; font-size:24px; display:flex; align-items:center; justify-content:center }
+    .card-dor h3{ font-family:"Cormorant Garamond",serif; font-weight:600; font-size:28px; line-height:1.1; color:var(--marinho); margin-top:20px }
+    .card-dor p{ font-size:16px; line-height:1.55; color:var(--suave); margin-top:12px }
+  </style>
+  <div class="rodape"><span>Vélora · feito para quem embeleza</span><span>2</span></div>
+</section>
+
+<!-- 3 · AGENDA -->
+<section class="slide">
+  <div class="cel" style="left:150px; top:56px"><img src="imagens/tela-agenda.png"></div>
+  <div style="position:absolute; left:560px; top:96px; width:620px">
+    <div class="dor"><span>CHEGA DE</span> caderno e horário perdido no WhatsApp</div>
+    <h2>Sua agenda organizada na palma da mão</h2>
+    <ul class="lista" style="margin-top:34px">
+      <li><div class="check">✓</div><div><b>Dia e semana</b> numa tela só, com os horários livres em destaque.</div></li>
+      <li><div class="check">✓</div><div><b>Sem marcar duas clientes juntas:</b> o app avisa antes, e o encaixe fica fácil.</div></li>
+      <li><div class="check">✓</div><div><b>Confirmação pelo WhatsApp</b> com a mensagem pronta, em um toque.</div></li>
+      <li><div class="check">✓</div><div><b>Quanto rendeu o dia:</b> “6 clientes · R$ 615,00”, sem fazer conta.</div></li>
+    </ul>
+  </div>
+  <div class="rodape"><span>Telas com dados fictícios</span><span>3</span></div>
+</section>
+
+<!-- 4 · PÁGINA DE AGENDAMENTO -->
+<section class="slide">
+  <div style="position:absolute; left:88px; top:96px; width:560px">
+    <div class="dor"><span>CHEGA DE</span> responder “tem horário?” o dia todo</div>
+    <h2>Sua cliente agenda sozinha, 24 horas por dia</h2>
+    <ul class="lista" style="margin-top:34px">
+      <li><div class="check">✓</div><div><b>Seu link próprio</b> para a bio do Instagram: <span style="color:var(--marinho); font-weight:600">studiocamila.veloraui.com.br</span></div></li>
+      <li><div class="check">✓</div><div><b>Com a sua marca:</b> sua logo, sua cor, endereço, Instagram e WhatsApp.</div></li>
+      <li><div class="check">✓</div><div>Ela escolhe <b>serviço, dia e horário</b>, e o horário cai direto na sua agenda.</div></li>
+      <li><div class="check">✓</div><div><b>Você define as regras:</b> antecedência mínima e prazo para cancelar.</div></li>
+    </ul>
+  </div>
+  <div class="cel" style="left:690px; top:58px; width:258px"><img src="imagens/pub-topo.png"></div>
+  <div class="cel" style="left:972px; top:118px; width:240px; transform:rotate(4deg)"><img src="imagens/pub-avaliacoes.png"></div>
+  <div style="position:absolute; left:980px; top:428px; width:230px; text-align:center; font-size:12.5px; color:var(--suave)">Os elogios das clientes aparecem na sua página</div>
+  <div class="rodape"><span>Telas com dados fictícios</span><span>4</span></div>
+</section>
+
+<!-- 5 · CLIENTES E AVALIAÇÕES -->
+<section class="slide">
+  <div class="cel" style="left:90px; top:66px; width:262px"><img src="imagens/tela-clientes.png"></div>
+  <div class="cel" style="left:330px; top:110px; width:262px; transform:rotate(4deg)"><img src="imagens/tela-avaliacoes.png"></div>
+  <div style="position:absolute; left:668px; top:96px; width:530px">
+    <div class="dor"><span>CHEGA DE</span> cliente que some sem você perceber</div>
+    <h2>Conheça suas clientes e traga de volta quem sumiu</h2>
+    <ul class="lista" style="margin-top:30px">
+      <li><div class="check">✓</div><div><b>Ficha de cada cliente:</b> histórico, total gasto, faltas e aniversário.</div></li>
+      <li><div class="check">✓</div><div><b>Aniversariantes do mês e sumidas há 60 dias</b>, com mensagem pronta no WhatsApp.</div></li>
+      <li><div class="check">✓</div><div><b>Pesquisa de satisfação</b> de 1 a 5 estrelas, e os melhores elogios vão para a sua página.</div></li>
+      <li><div class="check">✓</div><div><b>Lista de contatos</b> para baixar no Excel quando quiser.</div></li>
+    </ul>
+  </div>
+  <div class="rodape"><span>Telas com dados fictícios</span><span>5</span></div>
+</section>
+
+<!-- 6 · PREÇO -->
+<section class="slide escuro">
+  <div style="position:absolute; left:88px; top:88px; width:560px">
+    <div class="rotulo">Quanto custa</div>
+    <h2 style="margin-top:12px">Menos que um corte por mês</h2>
+    <div style="display:flex; align-items:baseline; gap:10px; margin-top:34px">
+      <span style="font-size:26px; color:#C5CEDB">R$</span>
+      <span class="serif" style="font-size:118px; line-height:.9; color:var(--amarelo); font-weight:600">69,90</span>
+      <span style="font-size:22px; color:#C5CEDB">/mês</span>
+    </div>
+    <ul class="lista" style="margin-top:38px; gap:15px">
+      <li style="color:#E7ECF3"><div class="check" style="background:var(--amarelo); color:var(--marinho)">✓</div><div><b style="color:#fff">10 dias grátis</b> para testar tudo, sem compromisso</div></li>
+      <li style="color:#E7ECF3"><div class="check" style="background:var(--amarelo); color:var(--marinho)">✓</div><div><b style="color:#fff">Sem cartão:</b> a mensalidade é paga por Pix</div></li>
+      <li style="color:#E7ECF3"><div class="check" style="background:var(--amarelo); color:var(--marinho)">✓</div><div><b style="color:#fff">Tudo incluso</b> e cancela quando quiser</div></li>
+      <li style="color:#E7ECF3"><div class="check" style="background:var(--amarelo); color:var(--marinho)">✓</div><div><b style="color:#fff">Instala no celular</b> como um app, sem loja de aplicativos</div></li>
+    </ul>
+  </div>
+  <div style="position:absolute; left:720px; top:110px; width:470px">
+    <div style="background:rgba(247,244,236,.07); border:1px solid rgba(201,162,39,.55); border-radius:28px; padding:38px 40px">
+      <div class="rotulo">Faça a conta</div>
+      <div class="serif" style="font-size:34px; line-height:1.18; margin-top:14px">
+        Se o Vélora evitar <span style="color:var(--amarelo)">uma única falta</span> de um corte de R$ 90 por mês, ele já se pagou.
+      </div>
+      <div style="height:1px; background:rgba(201,162,39,.45); margin:28px 0"></div>
+      <div style="display:flex; justify-content:space-between; font-size:16px; color:#C5CEDB"><span>1 falta evitada</span><span style="color:#fff">+ R$ 90,00</span></div>
+      <div style="display:flex; justify-content:space-between; font-size:16px; color:#C5CEDB; margin-top:10px"><span>Mensalidade Vélora</span><span style="color:#fff">− R$ 69,90</span></div>
+      <div style="display:flex; justify-content:space-between; font-size:19px; margin-top:16px; font-weight:600"><span>Sobra no seu bolso</span><span style="color:var(--amarelo)">+ R$ 20,10</span></div>
+    </div>
+    <div style="margin-top:24px; display:flex; gap:12px; align-items:center; font-size:15px; color:#C5CEDB">
+      <span style="border:1px solid var(--dourado); color:var(--dourado); border-radius:999px; padding:4px 12px; font-size:12px; font-weight:600; letter-spacing:1px">EM BREVE</span>
+      Receber o Pix das clientes direto na sua conta.
+    </div>
+  </div>
+  <div class="rodape"><span>Valores de exemplo, apenas ilustrativos</span><span>6</span></div>
+</section>
+
+<!-- 7 · CHAMADA -->
+<section class="slide">
+  <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center">
+    <img src="../brand/logos/logo-vertical-clara.png" style="width:300px">
+    <h2 style="margin-top:28px; font-size:50px">Comece hoje com <span class="destaque" style="color:var(--dourado-escuro)">10 dias grátis</span></h2>
+    <p style="font-size:18px; color:var(--suave); margin-top:14px">Crie sua conta em 2 minutos, direto do celular.</p>
+    <div style="margin-top:30px; background:var(--marinho); color:var(--amarelo); font-weight:600; font-size:22px; border-radius:999px; padding:16px 38px; letter-spacing:.3px">
+      app.veloraui.com.br
+    </div>
+  </div>
+  <div class="rodape"><span>Telas e valores com dados fictícios, apenas ilustrativos.</span><span>7</span></div>
+</section>
+
+</body>
+</html>
