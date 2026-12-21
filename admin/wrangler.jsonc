@@ -27,8 +27,8 @@
     // Em produção o painel exige o Cloudflare Access. No computador, o arquivo .dev.vars troca para "local".
     "AMBIENTE": "producao",
     // Preencher antes de publicar: domínio da equipe no Zero Trust e o AUD da aplicação do Access.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "veloraui.cloudflareaccess.com",
+    "ACCESS_AUD": "7e152c08820b3d67f677a6b18184b119a82c19616478fe5be0ad0f4d84d149b7",
     // Em produção: Pix pelo Mercado Pago e e-mails pelo Resend. No computador, o .dev.vars troca para "simulado".
     "PAGAMENTOS": "mercadopago",
     "EMAILS": "resend",
